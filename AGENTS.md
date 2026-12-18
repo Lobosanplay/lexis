@@ -1,0 +1,179 @@
+# AGENTS.md: Lexis
+
+> This is the working contract for any coding agent (and any human) contributing to Lexis.
+> Read it fully before changing anything. If a rule here conflicts with a request, stop and ask.
+
+## 1. Mission
+
+Lexis is a production-grade **NLP inference platform**. It serves bilingual (English + Spanish)
+text models behind one authenticated, observable HTTP API. It started as seven Jupyter
+notebooks: sentiment, spam, offensive/hate speech, granular emotion, irony/sarcasm, news
+category and summarization. Lexis retrains them reproducibly and runs them as a real service.
+
+The project has **two equal goals**:
+
+1. **Ship a credible backend**: auth, quotas, async jobs, migrations, observability, deploy.
+2. **Teach the owner everything about it.** Every bug, decision, rule and feature is written
+   down so the owner can explain any part of the system in an interview.
+
+Goal 2 is not optional. Code without its documentation is an **unfinished task**.
+
+## 2. Scope
+
+In scope (see `ROADMAP.md` for order):
+
+- FastAPI gateway: versioned `/v1` API, OpenAPI schema, typed error envelope.
+- Hashed API keys, per-key quotas and rate limits, admin endpoints to issue and revoke keys.
+- Sync classification endpoints and async batch jobs (Redis + arq).
+- Reproducible training: DVC-versioned datasets, MLflow-tracked runs, ONNX export, model cards.
+- Model registry and ONNX Runtime inference, with language detection that routes EN/ES.
+- Generative summarization, async-only.
+- OpenTelemetry traces, Prometheus metrics, Grafana dashboards, structured JSON logs.
+- Evaluation reports and drift monitoring.
+- A small React playground and usage dashboard in `web/`.
+- Deployment to Fly.io.
+
+Out of scope unless an ADR adds it: user accounts/OAuth, billing, GPU serving, LLM API
+proxies, vector search/RAG, storing raw request text by default.
+
+Do not expand scope silently. Propose new capabilities in an ADR first.
+
+## 3. Technology (decided; see `docs/adr/0001-initial-technology-stack.md`)
+
+| Area | Choice |
+| --- | --- |
+| Language | Python 3.13, managed with **uv** (lockfile committed) |
+| API | FastAPI + Pydantic v2 |
+| DB | PostgreSQL + SQLAlchemy 2 (async) + Alembic |
+| Queue | Redis + arq |
+| Inference | ONNX Runtime (CPU) |
+| Training | PyTorch / Hugging Face Transformers / scikit-learn, kept **only** in the training dependency group |
+| MLOps | MLflow (local tracking) + DVC (data versioning) |
+| Observability | OpenTelemetry, Prometheus, Grafana, structlog JSON logs |
+| Containers | `compose.yaml` run with **Podman** locally (must also work with Docker; CI uses Docker) |
+| Deploy | Fly.io |
+| Frontend | React + TypeScript + Vite in `web/` |
+| Quality | ruff (lint + format), pyright strict, pytest, pre-commit |
+
+Do not add a dependency without saying why in the PR, and in an ADR if it is architectural.
+Before pinning a version, check that it actually exists. Never invent package APIs.
+
+## 4. Repository layout (target; created in milestone order)
+
+```text
+lexis/
+├── src/lexis/            # Runtime package (API, services, inference, workers)
+│   ├── api/              # FastAPI routers, dependencies, error handlers
+│   ├── core/             # Settings, logging, telemetry, security primitives
+│   ├── db/               # SQLAlchemy models, session, repositories
+│   ├── inference/        # Model registry, ONNX sessions, pre/post-processing
+│   ├── jobs/             # arq worker + tasks
+│   └── main.py
+├── training/             # Training pipelines per task (never imported by src/lexis)
+├── models/               # DVC-tracked exported artifacts + model cards (no binaries in git)
+├── data/                 # DVC-tracked datasets (no raw data in git)
+├── migrations/           # Alembic
+├── tests/                # unit/, integration/, contract/
+├── web/                  # React playground + usage dashboard
+├── infra/                # compose extras, Grafana dashboards, Prometheus config, Fly config
+├── docs/                 # Knowledge base (see §8)
+├── AGENTS.md  ROADMAP.md  README.md  CONTRIBUTING.md
+```
+
+Hard boundary: `src/lexis` must never import from `training/`, torch, or transformers.
+The runtime only needs ONNX Runtime plus tokenizers.
+
+## 5. Workflow: Kanban
+
+1. Every `ROADMAP.md` checkbox becomes a **GitHub Issue** (labelled, with a milestone `M#`).
+2. Work on a branch: `feat/<issue#>-short-name`, `fix/<issue#>-…`, `docs/…`, `chore/…`.
+3. Open a PR that closes the issue (`Closes #N`) and fill in the PR template.
+4. CI must be green. PRs are **squash-merged** with a Conventional Commit title.
+5. Tick the checkbox in `ROADMAP.md` in the same PR that completes it.
+6. Create the issues for the next milestone when the current one is nearly done.
+
+Agents must not push to `main`, force-push shared branches, merge PRs, delete branches,
+create releases or change repo settings unless the owner explicitly asks for that action.
+
+## 6. Engineering rules (mandatory)
+
+- **Conventional Commits**: `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`,
+  `ci:`, `perf:`, `build:`, with an optional scope, e.g. `feat(auth): hash API keys with argon2`.
+- **Tests first (TDD)**: write a failing test, then the code, then refactor. Every behaviour
+  change ships with tests. The coverage gate for `src/lexis` is **≥ 85%**. Never weaken a test
+  just to make it pass.
+- **Strict typing and linting**: `ruff check`, `ruff format --check` and `pyright` (strict) must pass.
+  `# type: ignore` / `# noqa` need an inline reason.
+- **Pre-commit hooks** must pass locally: ruff, format, secret scanning, trailing whitespace.
+  Never use `--no-verify`.
+- **ADRs**: any architectural or hard-to-reverse choice gets `docs/adr/NNNN-title.md` *before*
+  or *with* the implementation.
+- **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
+  hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
+  every input (max characters, max batch size).
+- **Honest reporting**: never claim something works without running it. Say exactly what was
+  verified and what was not.
+
+## 7. Teaching rule: no unexplained code
+
+The owner wants to understand every line. For every change, the agent must:
+
+1. **Before coding**: state the plan in plain language: what changes, why, and which
+   alternatives were rejected.
+2. **After coding**: explain each new file and each non-obvious block. What does it do, why
+   this way, and what would break without it?
+3. **Name the concepts** used (e.g. "dependency injection", "connection pooling",
+   "idempotency key") and make sure each has a page in `docs/concepts/`. Create it if missing.
+4. **Prefer small PRs** that can be read in one sitting over large ones.
+5. If the owner asks "why?", the answer goes into the docs, not just the chat.
+
+## 8. Knowledge-recording rule: document everything
+
+`docs/` is the project's technical memory. It is reviewed in PRs like code.
+**A task is not done until its docs are written.**
+
+| Folder | When to write | Template |
+| --- | --- | --- |
+| `docs/bugs/NNNN-slug.md` | **Every** bug found, including during development and CI failures that took more than a trivial fix | `docs/bugs/0000-template.md` |
+| `docs/features/slug.md` | Every user-visible feature or endpoint: behaviour, contract, limits, errors, how to test | `docs/features/0000-template.md` |
+| `docs/adr/NNNN-slug.md` | Every architectural decision or rejected alternative worth remembering | `docs/adr/0000-template.md` |
+| `docs/concepts/slug.md` | Every technique or concept introduced for the first time, explained for a learner | `docs/concepts/0000-template.md` |
+| `docs/models/<task>.md` | Every trained model: data, metrics, limits, bias notes (the model card) | written in M3 |
+| `docs/devlog/YYYY-MM-DD.md` | Each working session: what was done, learned, blocked, next | `docs/devlog/0000-template.md` |
+| `docs/runbooks/slug.md` | Operational procedures: deploy, rotate keys, restore DB, roll back a model | as needed |
+
+Rules:
+
+- **Bug records** must include: symptom (exact error/output), how to reproduce, **root cause**,
+  the fix (with a link to the commit or PR), why the fix works, the **regression test** added, and
+  how to prevent the bug class. "Fixed it" without a root cause is not acceptable.
+- Number files sequentially (`0001`, `0002`, …). Never renumber, and never delete history.
+  Mark an ADR as superseded instead.
+- Link both ways: code comments may reference `docs/bugs/0007-…`, and docs link to the files and PRs.
+- Update `docs/README.md` (the index) when adding a doc.
+- Every PR must update the relevant docs or state why none apply (see the PR template checklist).
+- Write for the owner six months from now: concrete, with commands and real error text.
+
+## 9. Definition of Done
+
+- [ ] Issue acceptance criteria met
+- [ ] Tests written first and passing; coverage gate respected
+- [ ] ruff, pyright and pre-commit clean
+- [ ] Docs updated: feature, bug, ADR, concept and devlog as applicable
+- [ ] `ROADMAP.md` checkbox ticked
+- [ ] Changes explained to the owner (§7)
+
+## 10. Commands
+
+Added as each milestone lands. Expected shape:
+
+```bash
+uv sync                                  # install runtime + dev deps
+uv run pytest                            # tests
+uv run ruff check . && uv run ruff format --check .
+uv run pyright
+uv run pre-commit run --all-files
+podman compose up -d                     # postgres, redis, observability stack
+uv run alembic upgrade head
+uv run fastapi dev src/lexis/main.py
+```

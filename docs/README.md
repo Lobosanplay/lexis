@@ -1,0 +1,36 @@
+# Lexis knowledge base
+
+This folder is the project's technical memory. The rules are in [AGENTS.md §8](../AGENTS.md#8-knowledge-recording-rule-document-everything).
+
+| Section | What lives there |
+| --- | --- |
+| [adr/](adr/) | Architecture Decision Records: what we decided, why, alternatives |
+| [bugs/](bugs/) | Every bug: symptom, root cause, fix, regression test, prevention |
+| [features/](features/) | How each feature/endpoint behaves, its contract and its limits |
+| [concepts/](concepts/) | Learning notes: techniques explained the first time they're used |
+| [models/](models/) | Model cards: data, metrics, limits, bias |
+| [runbooks/](runbooks/) | Step-by-step operational procedures |
+| [devlog/](devlog/) | Per-session log: done, learned, blocked, next |
+
+## Index
+
+### ADRs
+- [0001: Initial technology stack](adr/0001-initial-technology-stack.md)
+
+### Bugs
+_None yet._
+
+### Features
+_None yet._
+
+### Concepts
+_None yet._
+
+### Models
+_None yet._
+
+### Runbooks
+_None yet._
+
+### Devlog
+- [2026-12-18: project kickoff](devlog/2026-12-18.md)

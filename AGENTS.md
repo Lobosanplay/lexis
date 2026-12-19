@@ -105,12 +105,15 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Strict typing and linting**: `ruff check`, `ruff format --check` and `pyright` (strict) must pass.
   `# type: ignore` / `# noqa` need an inline reason.
 - **Pre-commit hooks** must pass locally: ruff, format, secret scanning, trailing whitespace.
-  Never use `--no-verify`.
+  Never use `--no-verify`. (Sole exception: proving CI can fail, on a throwaway draft PR, see ADR 0005.)
 - **ADRs**: any architectural or hard-to-reverse choice gets `docs/adr/NNNN-title.md` *before*
   or *with* the implementation.
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
   hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
   every input (max characters, max batch size).
+- **CI is the gate**: every PR must pass `lint`, `typecheck`, `test`, `secrets` and the PR-title check
+  (`.github/workflows/`). Reproduce failures with `docs/runbooks/ci-failures.md`. GitHub Actions are pinned
+  by commit SHA; workflow changes must pass zizmor.
 - **Honest reporting**: never claim something works without running it. Say exactly what was
   verified and what was not.
 

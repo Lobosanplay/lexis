@@ -1,5 +1,7 @@
 # Lexis
 
+[![CI](https://github.com/Lobosanplay/lexis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lobosanplay/lexis/actions/workflows/ci.yml)
+
 Bilingual (English + Spanish) **NLP inference platform**: reproducibly trained models served
 through an authenticated, rate-limited, observable FastAPI service with async batch jobs.
 

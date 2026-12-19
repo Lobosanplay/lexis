@@ -14,6 +14,16 @@ Python 3.13 · uv · FastAPI · Pydantic v2 · PostgreSQL · SQLAlchemy 2 · Ale
 ONNX Runtime · PyTorch/Transformers (training only) · MLflow · DVC · OpenTelemetry · Prometheus ·
 Grafana · Podman/Docker Compose · Fly.io · React + TypeScript (playground)
 
+## Development
+
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 itself).
+
+```bash
+uv sync                    # create .venv with runtime + dev dependencies
+uv sync --group training   # add the heavy ML training stack (from M3)
+uv run python -c "import lexis; print(lexis.__version__)"
+```
+
 ## Documentation
 
 - [AGENTS.md](AGENTS.md): rules, workflow, Definition of Done

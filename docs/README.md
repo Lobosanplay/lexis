@@ -24,7 +24,7 @@ _None yet._
 _None yet._
 
 ### Concepts
-_None yet._
+- [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
 
 ### Models
 _None yet._
@@ -34,3 +34,4 @@ _None yet._
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
+- [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md)

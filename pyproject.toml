@@ -1,0 +1,25 @@
+[project]
+name = "lexis"
+version = "0.1.0"
+description = "Bilingual (EN/ES) NLP inference platform: reproducibly trained ONNX models behind an authenticated, observable FastAPI service"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Santiago Parra" }]
+requires-python = ">=3.13"
+# Runtime dependencies: only what the API/worker needs in production.
+# Never add torch/transformers here (AGENTS.md §4): they belong in the `training` group.
+dependencies = []
+
+[dependency-groups]
+# Tooling installed by default with `uv sync` (ruff, pyright, pytest arrive in issues #2–#4).
+dev = []
+# Heavy ML stack for training pipelines (filled in M3). Opt-in: `uv sync --group training`.
+training = []
+
+[tool.uv]
+default-groups = ["dev"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"

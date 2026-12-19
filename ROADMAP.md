@@ -3,11 +3,11 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: **M0 – Project setup** (not started)
+> Status: **M0 – Project setup** (in progress)
 
 ## M0: Project setup
 
-- [ ] Init uv project (Python 3.13, `src/` layout, `pyproject.toml`, `uv.lock`)
+- [x] Init uv project (Python 3.13, `src/` layout, `pyproject.toml`, `uv.lock`)
 - [ ] ruff (lint + format) and pyright strict configured
 - [ ] pytest + pytest-asyncio + coverage (gate ≥ 85%) with a sample test
 - [ ] pre-commit hooks: ruff, format, gitleaks secret scan, whitespace/EOF

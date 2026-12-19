@@ -17,6 +17,7 @@ This folder is the project's technical memory. The rules are in [AGENTS.md §8](
 ### ADRs
 - [0001: Initial technology stack](adr/0001-initial-technology-stack.md)
 - [0002: Lint rule set, type-checking strictness and import-boundary enforcement](adr/0002-lint-rules-and-import-boundary.md)
+- [0003: Testing conventions](adr/0003-testing-conventions.md)
 
 ### Bugs
 _None yet._
@@ -27,6 +28,7 @@ _None yet._
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
 - [Static typing and linting (ruff + pyright strict)](concepts/static-typing-and-linting.md)
+- [TDD, the test pyramid, async tests and coverage](concepts/tdd-and-test-pyramid.md)
 
 ### Models
 _None yet._
@@ -36,4 +38,4 @@ _None yet._
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
-- [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright)
+- [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, and issue #3, pytest + coverage)

@@ -15,6 +15,9 @@ dependencies = []
 # Tooling installed by default with `uv sync`.
 dev = [
     "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
 ]
 # Heavy ML stack for training pipelines (filled in M3). Opt-in: `uv sync --group training`.
@@ -66,6 +69,34 @@ pythonVersion = "3.13"
 typeCheckingMode = "strict"
 venvPath = "."
 venv = ".venv"
+
+# --- Testing (ADR 0003) ----------------------------------------------------------------
+# Native pytest TOML table (pytest >= 9): values are real TOML types, not ini strings.
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+# Any warning fails the run: deprecations get fixed, not ignored.
+filterwarnings = ["error"]
+markers = [
+    "unit: fast, isolated tests with no external services",
+    "integration: tests that need real services (Postgres, Redis) from compose",
+    "contract: tests that check the public API contract (OpenAPI schema, error envelope)",
+]
+# pytest-asyncio: every `async def test_*` runs on an event loop without a decorator.
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+
+[tool.coverage.run]
+source = ["lexis"]
+branch = true
+
+[tool.coverage.report]
+# Enforced whenever coverage runs: `uv run pytest --cov` (CI and before every PR).
+fail_under = 85
+show_missing = true
+skip_covered = false
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

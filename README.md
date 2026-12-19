@@ -24,6 +24,7 @@ uv sync --group training   # add the heavy ML training stack (from M3)
 uv run python -c "import lexis; print(lexis.__version__)"
 uv run ruff check . && uv run ruff format --check .   # lint + format
 uv run pyright                                         # strict type check
+uv run pytest --cov                                    # tests + coverage gate (≥85%)
 ```
 
 ## Documentation

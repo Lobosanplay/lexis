@@ -11,7 +11,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] ruff (lint + format) and pyright strict configured
 - [x] pytest + pytest-asyncio + coverage (gate ≥ 85%) with a sample test
 - [x] pre-commit hooks: ruff, format, gitleaks secret scan, whitespace/EOF
-- [ ] GitHub Actions CI: lint, typecheck, test on PRs and `main`
+- [x] GitHub Actions CI: lint, typecheck, test on PRs and `main`
 - [ ] `compose.yaml` with Postgres + Redis, verified with Podman
 - [ ] `.env.example` + settings policy (no secrets in git)
 - [ ] Issue/PR templates with the docs checklist; labels; branch protection on `main`

@@ -1,0 +1,28 @@
+# Keeps SHA-pinned actions and uv.lock current (ADR 0005). PRs use Conventional Commit titles.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Supply-chain safety: only propose releases that have been public for 7+ days.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    # Supply-chain safety: only propose releases that have been public for 7+ days.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      dev-tools:
+        dependency-type: development

@@ -20,6 +20,7 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 itself).
 
 ```bash
 uv sync                    # create .venv with runtime + dev dependencies
+uv run pre-commit install  # once per clone: commit, commit-msg and pre-push hooks
 uv sync --group training   # add the heavy ML training stack (from M3)
 uv run python -c "import lexis; print(lexis.__version__)"
 uv run ruff check . && uv run ruff format --check .   # lint + format

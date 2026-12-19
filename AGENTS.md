@@ -174,7 +174,9 @@ uv run pytest --cov                      # tests + coverage gate (available now;
 uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run ruff check . && uv run ruff format --check .   # (available now)
 uv run pyright                                         # (available now; needs Node, auto-downloaded)
-uv run pre-commit run --all-files
+uv run pre-commit install               # once per clone (available now)
+uv run pre-commit run --all-files        # (available now)
+uv run pre-commit run --hook-stage pre-push --all-files   # pyright + pytest --cov
 podman compose up -d                     # postgres, redis, observability stack
 uv run alembic upgrade head
 uv run fastapi dev src/lexis/main.py

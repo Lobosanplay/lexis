@@ -170,7 +170,8 @@ Added as each milestone lands. Expected shape:
 ```bash
 uv sync                                  # install runtime + dev deps (available now)
 uv sync --group training                 # add the training stack (available now; empty until M3)
-uv run pytest                            # tests
+uv run pytest --cov                      # tests + coverage gate (available now; run before every PR)
+uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run ruff check . && uv run ruff format --check .   # (available now)
 uv run pyright                                         # (available now; needs Node, auto-downloaded)
 uv run pre-commit run --all-files

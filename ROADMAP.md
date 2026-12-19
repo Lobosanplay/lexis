@@ -8,7 +8,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 ## M0: Project setup
 
 - [x] Init uv project (Python 3.13, `src/` layout, `pyproject.toml`, `uv.lock`)
-- [ ] ruff (lint + format) and pyright strict configured
+- [x] ruff (lint + format) and pyright strict configured
 - [ ] pytest + pytest-asyncio + coverage (gate ≥ 85%) with a sample test
 - [ ] pre-commit hooks: ruff, format, gitleaks secret scan, whitespace/EOF
 - [ ] GitHub Actions CI: lint, typecheck, test on PRs and `main`

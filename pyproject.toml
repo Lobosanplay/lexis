@@ -12,13 +12,60 @@ requires-python = ">=3.13"
 dependencies = []
 
 [dependency-groups]
-# Tooling installed by default with `uv sync` (ruff, pyright, pytest arrive in issues #2–#4).
-dev = []
+# Tooling installed by default with `uv sync`.
+dev = [
+    "pyright>=1.1.414",
+    "ruff>=0.17.8",
+]
 # Heavy ML stack for training pipelines (filled in M3). Opt-in: `uv sync --group training`.
 training = []
 
 [tool.uv]
 default-groups = ["dev"]
+
+# --- Linting & formatting (ADR 0002) -------------------------------------------------
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: style errors/warnings
+    "F",        # pyflakes: unused imports, undefined names (real bugs)
+    "I",        # isort: import ordering
+    "UP",       # pyupgrade: modern Python 3.13 syntax
+    "B",        # flake8-bugbear: likely bugs (mutable defaults, etc.)
+    "SIM",      # flake8-simplify
+    "C4",       # flake8-comprehensions
+    "RUF",      # ruff-specific rules
+    "N",        # pep8-naming
+    "S",        # flake8-bandit: security (secrets, eval, weak hashes)
+    "ASYNC",    # blocking calls inside async code
+    "PT",       # pytest style
+    "TID",      # tidy imports: banned APIs, no relative parent imports
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]      # `assert` is how pytest works
+"training/**" = ["TID251"] # training code is the one place allowed to use torch/transformers
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+# Enforce the runtime/training boundary (AGENTS.md §4): the runtime ships without ML frameworks.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"torch".msg = "Runtime must not import torch; use ONNX Runtime (AGENTS.md §4)."
+"transformers".msg = "Runtime must not import transformers; use `tokenizers` + ONNX (AGENTS.md §4)."
+"training".msg = "Runtime must not import the training package (AGENTS.md §4)."
+
+# --- Type checking (ADR 0002) ---------------------------------------------------------
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

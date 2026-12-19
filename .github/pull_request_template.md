@@ -23,4 +23,4 @@ Walk through the main changes and the concepts used (AGENTS.md §7).
 - [ ] Devlog entry (`docs/devlog/`)
 - [ ] `docs/README.md` index updated
 - [ ] `ROADMAP.md` checkbox ticked
-- [ ] No docs needed because: 
+- [ ] No docs needed because:

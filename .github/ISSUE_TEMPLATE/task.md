@@ -7,9 +7,9 @@ labels: task
 ## Goal
 
 ## Acceptance criteria
-- [ ] 
+- [ ]
 
 ## Docs to write
-- [ ] 
+- [ ]
 
 ## Notes / concepts to learn

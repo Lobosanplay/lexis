@@ -1,0 +1,365 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Lexis",
+    "summary": "Bilingual (EN/ES) NLP inference platform",
+    "description": "Lexis runs bilingual (English/Spanish) NLP models behind an authenticated, observable API.\n\n**Errors** use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)\n(`application/problem+json`) with a stable `code` to branch on; see the\n[error catalogue](https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md).\n\n**Request IDs**: every response has an `X-Request-ID` header (also in error bodies). Send your own\n(`[A-Za-z0-9._-]{1,128}`) to correlate with your logs, and quote it when reporting a problem.\n\n**Limits**: request bodies, texts per request and characters per text are bounded; the configured\nvalues appear in each schema as `maxItems` / `maxLength`\n([details](https://github.com/Lobosanplay/lexis/blob/main/docs/features/input-limits.md)).\n\n**Versioning**: the public API lives under `/v1`; probes stay at the root.\n",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "probes"
+        ],
+        "summary": "Liveness probe",
+        "description": "Is the process alive? Always 200 while it can answer.\n\nNever touches the database or Redis, so a dependency outage can't make an orchestrator\nrestart healthy containers. Use `/ready` to decide whether to send traffic.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "The process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Alive",
+                    "value": {
+                      "status": "ok",
+                      "version": "0.1.0",
+                      "uptime_s": 3621.5
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "probes"
+        ],
+        "summary": "Readiness probe",
+        "description": "Can this instance serve traffic? Runs every dependency check concurrently.\n\nEach check has its own timeout (`LEXIS_READY_TIMEOUT_S`). Errors show only the exception\ntype, never messages (they contain hosts and ports).",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "description": "Every dependency check passed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "All dependencies up",
+                    "value": {
+                      "status": "ready",
+                      "checks": {
+                        "postgres": {
+                          "status": "ok",
+                          "latency_ms": 3.1
+                        },
+                        "redis": {
+                          "status": "ok",
+                          "latency_ms": 0.9
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "At least one dependency check failed or timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Redis unreachable",
+                    "value": {
+                      "status": "not_ready",
+                      "checks": {
+                        "postgres": {
+                          "status": "ok",
+                          "latency_ms": 2.8
+                        },
+                        "redis": {
+                          "status": "error",
+                          "latency_ms": 0.4,
+                          "error": "ConnectionError"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CheckStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "latency_ms": {
+            "type": "number",
+            "title": "Latency Ms"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "latency_ms"
+        ],
+        "title": "CheckStatus"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "BAD_REQUEST",
+          "VALIDATION_ERROR",
+          "NOT_FOUND",
+          "METHOD_NOT_ALLOWED",
+          "PAYLOAD_TOO_LARGE",
+          "HTTP_ERROR",
+          "INTERNAL_ERROR"
+        ],
+        "title": "ErrorCode",
+        "description": "Stable, machine-readable error codes. Clients branch on these, never on messages."
+      },
+      "FieldError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Loc",
+            "description": "Where the problem is, e.g. ['body', 'texts', 0]"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Msg"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "FieldError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "uptime_s": {
+            "type": "number",
+            "title": "Uptime S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "uptime_s"
+        ],
+        "title": "HealthResponse"
+      },
+      "ProblemDetails": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "URI documenting this error code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Short, human-readable summary of the error type"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status",
+            "description": "HTTP status code"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "Human-readable explanation of this occurrence"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Stable machine-readable code"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "Also in the X-Request-ID header; quote it in bug reports"
+          },
+          "errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errors",
+            "description": "Field-level problems (validation errors only)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "request_id"
+        ],
+        "title": "ProblemDetails",
+        "description": "RFC 9457 Problem Details with Lexis extension members `code`, `request_id`, `errors`."
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CheckStatus"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "ReadinessResponse"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "probes",
+      "description": "Liveness and readiness for orchestrators (compose, Fly.io). Not versioned."
+    }
+  ],
+  "externalDocs": {
+    "description": "Source and documentation",
+    "url": "https://github.com/Lobosanplay/lexis"
+  }
+}

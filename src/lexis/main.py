@@ -20,6 +20,7 @@ from lexis.api.access_log import AccessLogMiddleware
 from lexis.api.body_limit import BodySizeLimitMiddleware
 from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, register_error_handlers
 from lexis.api.limits import document_limits
+from lexis.api.metadata import DESCRIPTION, EXTERNAL_DOCS, LICENSE, TAGS, operation_id
 from lexis.api.request_id import RequestIDMiddleware
 from lexis.core.checks import PostgresCheck, RedisCheck
 from lexis.core.logging import configure_logging
@@ -54,7 +55,12 @@ def create_app(
     app = FastAPI(
         title="Lexis",
         summary="Bilingual (EN/ES) NLP inference platform",
+        description=DESCRIPTION,
         version=__version__,
+        openapi_tags=TAGS,
+        license_info=LICENSE,
+        openapi_external_docs=EXTERNAL_DOCS,
+        generate_unique_id_function=operation_id,
         lifespan=lifespan,
         responses=APP_ERROR_RESPONSES,
     )

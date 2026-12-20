@@ -24,7 +24,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] Error envelope + exception handlers: RFC 9457 Problem Details with `code` and `request_id` (ADR 0013)
 - [x] structlog JSON logging with request IDs, access log, no request text logged (ADR 0014)
 - [x] Input limits: characters per text, texts per request, body size (413) (ADR 0015)
-- [ ] OpenAPI metadata, examples, and a contract test against the schema
+- [x] OpenAPI metadata, examples, committed snapshot + contract tests (ADR 0016)
 - [ ] Containerfile (multi-stage, non-root) for the API
 
 ## M2: Data layer, auth & quotas
@@ -57,6 +57,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [ ] `GET /v1/models` and `POST /v1/classify/{task}` (batch of texts)
 - [ ] Response includes the model version, label scores and latency
 - [ ] Sentiment live end-to-end; load test baseline (locust/k6) recorded
+- [ ] Property-based API tests generated from the schema (Schemathesis), deferred from #26
 
 ## M5: Remaining classifiers
 
@@ -98,6 +99,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 ## M10: Web playground & dashboard
 
 - [ ] `web/`: React + TS + Vite, typed client generated from OpenAPI
+- [ ] Breaking-change check on the OpenAPI snapshot in CI (oasdiff), deferred from #26
 - [ ] Playground: pick task, enter EN/ES text, see scores and latency
 - [ ] Usage dashboard: requests, quota, latency per model
 - [ ] Demo key flow with strict limits

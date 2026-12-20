@@ -180,7 +180,8 @@ uv run pyright                                         # (available now; needs N
 uv run pre-commit install               # once per clone (available now)
 uv run pre-commit run --all-files        # (available now)
 uv run pre-commit run --hook-stage pre-push --all-files   # pyright + pytest --cov
-podman compose up -d                     # postgres, redis, observability stack
+cp .env.example .env                     # once; set local passwords
+podman compose up -d --wait              # postgres + redis (available now; see docs/runbooks/local-services.md)
 uv run alembic upgrade head
 uv run fastapi dev src/lexis/main.py
 ```

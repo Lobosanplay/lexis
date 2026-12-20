@@ -20,9 +20,10 @@ This folder is the project's technical memory. The rules are in [AGENTS.md §8](
 - [0003: Testing conventions](adr/0003-testing-conventions.md)
 - [0004: Git hooks with pre-commit, split by stage](adr/0004-git-hooks-and-stages.md)
 - [0005: CI design (GitHub Actions)](adr/0005-ci-design.md)
+- [0006: Local backing services with compose](adr/0006-local-backing-services.md)
 
 ### Bugs
-_None yet._
+- [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
 
 ### Features
 _None yet._
@@ -33,13 +34,16 @@ _None yet._
 - [TDD, the test pyramid, async tests and coverage](concepts/tdd-and-test-pyramid.md)
 - [Git hooks, pre-commit and secret scanning](concepts/pre-commit-and-secret-scanning.md)
 - [Continuous integration with GitHub Actions](concepts/continuous-integration.md)
+- [Containers, compose, volumes, healthchecks and rootless Podman](concepts/containers-and-compose.md)
 
 ### Models
 _None yet._
 
 ### Runbooks
 - [A CI check failed](runbooks/ci-failures.md)
+- [Local services (Postgres + Redis)](runbooks/local-services.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
-- [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, and issue #5, CI)
+- [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md)

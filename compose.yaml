@@ -1,0 +1,57 @@
+# Local backing services for development (ADR 0006).
+# Usage: cp .env.example .env && podman compose up -d --wait
+# Runbook: docs/runbooks/local-services.md
+#
+# Planned profiles (added in their milestones, not started by default):
+#   mlflow         – experiment tracking (M3)
+#   observability  – Prometheus, Grafana, tracing backend (M8)
+
+name: lexis
+
+services:
+  postgres:
+    image: docker.io/library/postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${LEXIS_POSTGRES_USER:?set LEXIS_POSTGRES_USER in .env (see .env.example)}
+      POSTGRES_PASSWORD: ${LEXIS_POSTGRES_PASSWORD:?set LEXIS_POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${LEXIS_POSTGRES_DB:?set LEXIS_POSTGRES_DB in .env (see .env.example)}
+    ports:
+      # Loopback only: a bare "5432:5432" would expose the database to the whole network.
+      - "127.0.0.1:${LEXIS_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/, so mount the parent.
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    mem_limit: 512m
+
+  redis:
+    image: docker.io/library/redis:8.12-alpine
+    restart: unless-stopped
+    environment:
+      # Passed via env (not argv) so the password doesn't show up in `ps`/`podman inspect` args.
+      REDIS_PASSWORD: ${LEXIS_REDIS_PASSWORD:?set LEXIS_REDIS_PASSWORD in .env (see .env.example)}
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    ports:
+      - "127.0.0.1:${LEXIS_REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  redisdata:

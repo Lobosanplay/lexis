@@ -16,6 +16,8 @@ from fastapi import FastAPI
 
 from lexis import __version__
 from lexis.api import probes, v1
+from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, register_error_handlers
+from lexis.api.request_id import RequestIDMiddleware
 from lexis.core.checks import PostgresCheck, RedisCheck
 from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
@@ -49,6 +51,7 @@ def create_app(
         summary="Bilingual (EN/ES) NLP inference platform",
         version=__version__,
         lifespan=lifespan,
+        responses=APP_ERROR_RESPONSES,
     )
     app.state.settings = settings
     app.state.readiness_checks = list(
@@ -56,6 +59,9 @@ def create_app(
         if readiness_checks is not None
         else [PostgresCheck(settings.database_dsn()), RedisCheck(settings.redis_dsn())]
     )
+    app.openapi = lambda: problem_aware_openapi(app)
+    register_error_handlers(app)
+    app.add_middleware(RequestIDMiddleware)
     app.include_router(probes.router)
     app.include_router(v1.router)
     return app

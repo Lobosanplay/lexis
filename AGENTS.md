@@ -88,7 +88,9 @@ The runtime only needs ONNX Runtime plus tokenizers.
 1. Every `ROADMAP.md` checkbox becomes a **GitHub Issue** (labelled, with a milestone `M#`).
 2. Work on a branch: `feat/<issue#>-short-name`, `fix/<issue#>-…`, `docs/…`, `chore/…`.
 3. Open a PR that closes the issue (`Closes #N`) and fill in the PR template.
-4. CI must be green. PRs are **squash-merged** with a Conventional Commit title.
+4. CI must be green. PRs are **squash-merged**; the **PR title becomes the commit on `main`**, so it must be
+   a Conventional Commit. GitHub enforces this with the `protect-main` ruleset (ADR 0008,
+   `.github/rulesets/main.json`); see `docs/runbooks/kanban-workflow.md`.
 5. Tick the checkbox in `ROADMAP.md` in the same PR that completes it.
 6. Create the issues for the next milestone when the current one is nearly done.
 

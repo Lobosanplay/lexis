@@ -22,6 +22,7 @@ This folder is the project's technical memory. The rules are in [AGENTS.md §8](
 - [0005: CI design (GitHub Actions)](adr/0005-ci-design.md)
 - [0006: Local backing services with compose](adr/0006-local-backing-services.md)
 - [0007: Settings policy (twelve-factor config with pydantic-settings)](adr/0007-settings-policy.md)
+- [0008: Protect `main` with a repository ruleset kept as code](adr/0008-branch-protection-ruleset.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -37,6 +38,7 @@ _None yet._
 - [Continuous integration with GitHub Actions](concepts/continuous-integration.md)
 - [Containers, compose, volumes, healthchecks and rootless Podman](concepts/containers-and-compose.md)
 - [Twelve-factor configuration, typed settings and secrets](concepts/twelve-factor-config.md)
+- [Branch protection and repository rulesets](concepts/branch-protection-and-rulesets.md)
 
 ### Models
 _None yet._
@@ -44,8 +46,9 @@ _None yet._
 ### Runbooks
 - [A CI check failed](runbooks/ci-failures.md)
 - [Local services (Postgres + Redis)](runbooks/local-services.md)
+- [Kanban workflow (issue → branch → PR → squash)](runbooks/kanban-workflow.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, and issue #8, branch protection)

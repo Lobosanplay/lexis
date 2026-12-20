@@ -14,7 +14,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] GitHub Actions CI: lint, typecheck, test on PRs and `main`
 - [x] `compose.yaml` with Postgres + Redis, verified with Podman
 - [x] `.env.example` + settings policy (no secrets in git)
-- [ ] Issue/PR templates with the docs checklist; labels; branch protection on `main`
+- [x] Issue/PR templates with the docs checklist; labels; branch protection on `main`
 - [ ] Docs skeleton verified: templates, index, first devlog, ADR 0001
 
 ## M1: API skeleton

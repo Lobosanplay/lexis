@@ -1,16 +1,20 @@
 # YYYY-MM-DD
 
-## Done
+<!-- One section per issue worked on today, separated by `---`. -->
+
+## Issue #N: title
+
+### Done
 -
 
-## Learned
--
+### Learned
+- (link the `docs/concepts/` pages)
 
-## Problems / bugs
-- (link `docs/bugs/NNNN-…` when recorded)
+### Problems / bugs
+- (link `docs/bugs/NNNN-…` when recorded, including your own mistakes)
 
-## Decisions
+### Decisions
 - (link ADRs)
 
-## Next
+### Next
 -

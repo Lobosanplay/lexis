@@ -1,6 +1,8 @@
 # Lexis knowledge base
 
-This folder is the project's technical memory. The rules are in [AGENTS.md §8](../AGENTS.md#8-knowledge-recording-rule-document-everything).
+This folder is the project's technical memory. The rules are in [AGENTS.md §8](../AGENTS.md#8-knowledge-recording-rule-document-everything)
+and are checked by `tests/contract/test_docs.py` (index, links, numbering, required sections).
+Each folder has a `0000-template.md` to copy.
 
 | Section | What lives there |
 | --- | --- |
@@ -39,6 +41,7 @@ _None yet._
 - [Containers, compose, volumes, healthchecks and rootless Podman](concepts/containers-and-compose.md)
 - [Twelve-factor configuration, typed settings and secrets](concepts/twelve-factor-config.md)
 - [Branch protection and repository rulesets](concepts/branch-protection-and-rulesets.md)
+- [Docs as code, ADRs and keeping documentation honest](concepts/docs-as-code-and-adrs.md)
 
 ### Models
 _None yet._
@@ -51,4 +54,4 @@ _None yet._
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, and issue #8, branch protection)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, and issue #9, knowledge-base review)

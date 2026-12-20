@@ -3,7 +3,7 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: **M0 – Project setup** (in progress)
+> Status: **M0 – Project setup** complete · next: **M1 – API skeleton**
 
 ## M0: Project setup
 
@@ -15,7 +15,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] `compose.yaml` with Postgres + Redis, verified with Podman
 - [x] `.env.example` + settings policy (no secrets in git)
 - [x] Issue/PR templates with the docs checklist; labels; branch protection on `main`
-- [ ] Docs skeleton verified: templates, index, first devlog, ADR 0001
+- [x] Docs skeleton verified: templates, index, first devlog, ADR 0001 (reviewed after M0, rules now tested)
 
 ## M1: API skeleton
 

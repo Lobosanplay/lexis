@@ -4,6 +4,7 @@
 - **Severity:** low (cosmetic, no functional impact)
 - **Area:** infra
 - **Issue/PR:** #6
+- **Resolution:** upstream – documented
 - **Fix commit:** n/a
 
 ## Symptom

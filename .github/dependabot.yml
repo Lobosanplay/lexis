@@ -31,6 +31,23 @@ updates:
       - dependency-name: "*postgres*"
         update-types: ["version-update:semver-major"]
 
+  # Base images in the Containerfile (tag + digest), ADR 0017.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      # Python minor upgrades (3.13 -> 3.14) are a deliberate change: requires-python, CI, lockfile.
+      - dependency-name: "*python*"
+        update-types: ["version-update:semver-minor"]
+
   - package-ecosystem: uv
     directory: /
     schedule:

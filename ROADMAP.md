@@ -3,7 +3,7 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: M0 complete · **M1 – API skeleton** (in progress)
+> Status: M0 and M1 complete · **M2 – Data layer, auth & quotas** (next)
 
 ## M0: Project setup
 
@@ -25,7 +25,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] structlog JSON logging with request IDs, access log, no request text logged (ADR 0014)
 - [x] Input limits: characters per text, texts per request, body size (413) (ADR 0015)
 - [x] OpenAPI metadata, examples, committed snapshot + contract tests (ADR 0016)
-- [ ] Containerfile (multi-stage, non-root) for the API
+- [x] Containerfile (multi-stage, non-root, digest-pinned) + compose `app` profile + CI build/smoke/scan (ADR 0017)
 
 ## M2: Data layer, auth & quotas
 

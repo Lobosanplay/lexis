@@ -2,7 +2,10 @@
 # Usage: cp .env.example .env && podman compose up -d --wait
 # Runbook: docs/runbooks/local-services.md
 #
-# Planned profiles (added in their milestones, not started by default):
+# Profiles (not started by default):
+#   app            – the API built from the Containerfile: podman compose --profile app up -d --wait
+#                    (runbook: docs/runbooks/build-and-run-the-image.md)
+# Planned profiles (added in their milestones):
 #   mlflow         – experiment tracking (M3)
 #   observability  – Prometheus, Grafana, tracing backend (M8)
 
@@ -51,6 +54,46 @@ services:
       retries: 10
       start_period: 5s
     mem_limit: 256m
+
+  api:
+    # Opt-in: day-to-day development runs `uvicorn --reload` on the host instead (ADR 0017).
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: lexis-api:dev
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Same settings as the host app; the overrides below fit the compose network.
+    env_file: .env
+    environment:
+      # Services are reached by name inside the network, on their container ports.
+      LEXIS_POSTGRES_HOST: postgres
+      LEXIS_POSTGRES_PORT: "5432"
+      LEXIS_REDIS_HOST: redis
+      LEXIS_REDIS_PORT: "6379"
+      # The image defaults to production, which rejects .env.example's placeholder passwords.
+      LEXIS_ENV: development
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Hardening: immutable filesystem (except a small /tmp), no Linux capabilities, no setuid.
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-m", "lexis.healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 512m
 
 volumes:
   pgdata:

@@ -33,7 +33,7 @@ gh pr create --title "feat: short lowercase summary" --body "Closes #<issue#> â€
 - **The PR title becomes the commit on `main`** (squash, `PR_TITLE`). Make it a good Conventional Commit.
 - Fill in the PR template's docs checklist.
 
-## 5. Wait for checks (all 6 required)
+## 5. Wait for checks (all 7 required)
 
 `lint`, `typecheck`, `test`, `compose`, `secrets`, `conventional PR title`.
 

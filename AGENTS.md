@@ -121,7 +121,7 @@ create releases or change repo settings unless the owner explicitly asks for tha
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow
   `docs/runbooks/change-the-public-api.md`.
-- **CI is the gate**: every PR must pass `lint`, `typecheck`, `test`, `secrets` and the PR-title check
+- **CI is the gate**: every PR must pass `lint`, `typecheck`, `test`, `compose`, `image`, `secrets` and the PR-title check
   (`.github/workflows/`). Reproduce failures with `docs/runbooks/ci-failures.md`. GitHub Actions are pinned
   by commit SHA; workflow changes must pass zizmor.
 - **Honest reporting**: never claim something works without running it. Say exactly what was
@@ -198,5 +198,6 @@ cp .env.example .env                     # once; set local passwords
 podman compose up -d --wait              # postgres + redis (available now; see docs/runbooks/local-services.md)
 uv run alembic upgrade head
 uv run uvicorn --factory lexis.main:create_app --reload   # API (available now; ADR 0009)
+podman compose --profile app up -d --wait --build && scripts/smoke-image.sh podman   # API image (ADR 0017)
 uv run python scripts/export_openapi.py  # regenerate docs/api/openapi.json after an intended API change (ADR 0016)
 ```

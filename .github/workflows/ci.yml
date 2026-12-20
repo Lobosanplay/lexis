@@ -21,6 +21,9 @@ env:
   GITLEAKS_VERSION: "8.30.0"
   # sha256 of gitleaks_8.30.0_linux_x64.tar.gz (verified against the release checksums file)
   GITLEAKS_SHA256: "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
+  TRIVY_VERSION: "0.77.0"
+  # sha256 of trivy_0.77.0_Linux-64bit.tar.gz (verified against the release checksums file)
+  TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
 
 jobs:
   lint:
@@ -117,6 +120,41 @@ jobs:
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down -v
+
+  image:
+    name: image (build, smoke, scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image is built with Docker here and Podman locally (ADR 0017).
+      - run: cp .env.example .env
+      - run: docker compose --profile app build api
+      - run: docker compose --profile app up -d --wait --wait-timeout 180
+      - run: scripts/smoke-image.sh docker
+      - name: Image size
+        run: |
+          size=$(docker image inspect lexis-api:dev --format '{{.Size}}' | numfmt --to=iec --suffix=B)
+          echo "### Image: lexis-api, ${size}" >> "$GITHUB_STEP_SUMMARY"
+          echo "image size: ${size}"
+      - name: Install trivy (checksum-verified)
+        run: |
+          curl -fsSL -o trivy.tar.gz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf trivy.tar.gz trivy
+      # Report everything (informational), then fail only on HIGH/CRITICAL with a fix available.
+      - name: Vulnerability report
+        run: ./trivy image --scanners vuln --severity MEDIUM,HIGH,CRITICAL lexis-api:dev
+      - name: Vulnerability gate (fixable HIGH/CRITICAL)
+        run: ./trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 lexis-api:dev
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --profile app logs --no-color
+      - if: always()
+        run: docker compose --profile app down -v
 
   secrets:
     name: secrets (gitleaks, full history)

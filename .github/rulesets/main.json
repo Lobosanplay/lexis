@@ -36,6 +36,7 @@
           { "context": "typecheck (pyright)", "integration_id": 15368 },
           { "context": "test (pytest + coverage)", "integration_id": 15368 },
           { "context": "compose (docker, boot + healthy)", "integration_id": 15368 },
+          { "context": "image (build, smoke, scan)", "integration_id": 15368 },
           { "context": "secrets (gitleaks, full history)", "integration_id": 15368 },
           { "context": "conventional PR title", "integration_id": 15368 }
         ]

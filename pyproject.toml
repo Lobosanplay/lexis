@@ -30,9 +30,12 @@ dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
+    "pyyaml>=6.0.5",
     "ruff>=0.17.8",
     # Exact pin: the newest stubs were released today; Dependabot bumps after its 7-day cooldown.
     "types-jsonschema==4.26.0.20261006",
+    # Exact pin: newer stubs are under 7 days old; Dependabot bumps after its cooldown.
+    "types-pyyaml==6.0.12.20261206",
 ]
 # Heavy ML stack for training pipelines (filled in M3). Opt-in: `uv sync --group training`.
 training = []

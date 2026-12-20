@@ -42,6 +42,6 @@ predictable shape, a stable code to branch on, and a way to report a failing req
 ## Consequences
 
 - New error conditions add an `ErrorCode` member **and** a heading in `errors.md` (test-enforced).
-- Routers with input must use `VALIDATION_ERROR_RESPONSES` so their 422 is documented correctly.
+- Routers with input must use `VALIDATION_ERROR_RESPONSES` so their 422 is documented correctly. (Renamed `INPUT_ERROR_RESPONSES` in #25, when it gained the 413; ADR 0015.)
 - Tests of 500s need `ASGITransport(raise_app_exceptions=False)` (Starlette re-raises after responding).
 - #24 now covers logging only (structlog, access log, contextvars); its issue was updated.

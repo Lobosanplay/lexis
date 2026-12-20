@@ -28,6 +28,7 @@ class ErrorCode(StrEnum):
     VALIDATION_ERROR = "VALIDATION_ERROR"
     NOT_FOUND = "NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
+    PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     HTTP_ERROR = "HTTP_ERROR"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
@@ -37,6 +38,7 @@ _STATUS_CODES: dict[int, ErrorCode] = {
     status.HTTP_400_BAD_REQUEST: ErrorCode.BAD_REQUEST,
     status.HTTP_404_NOT_FOUND: ErrorCode.NOT_FOUND,
     status.HTTP_405_METHOD_NOT_ALLOWED: ErrorCode.METHOD_NOT_ALLOWED,
+    status.HTTP_413_CONTENT_TOO_LARGE: ErrorCode.PAYLOAD_TOO_LARGE,
 }
 
 
@@ -173,9 +175,10 @@ def _problem_response_doc(description: str) -> dict[str, Any]:
 APP_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_500_INTERNAL_SERVER_ERROR: _problem_response_doc("Unexpected error"),
 }
-# Only routers whose routes accept input (e.g. /v1). Also stops FastAPI adding its own
-# default 422 `HTTPValidationError` schema.
-VALIDATION_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+# Only routers whose routes accept input (e.g. /v1). The 422 entry also stops FastAPI adding
+# its own default `HTTPValidationError` schema. 413: the body size limit (ADR 0015).
+INPUT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_413_CONTENT_TOO_LARGE: _problem_response_doc("Request body too large"),
     status.HTTP_422_UNPROCESSABLE_CONTENT: _problem_response_doc("Validation error"),
 }
 

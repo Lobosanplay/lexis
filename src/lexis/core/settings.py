@@ -19,6 +19,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Values shipped in .env.example. They're fine on a laptop and forbidden in production.
 _PLACEHOLDER_MARKERS = ("change-me",)
 
+# Worst case bytes per character in a JSON body: json.dumps escapes non-ASCII by default,
+# so "ñ" travels as \u00f1 (6 bytes). Plus room for keys, quotes, commas and whitespace.
+_JSON_BYTES_PER_CHAR = 6
+_JSON_MARGIN_BYTES = 64 * 1024
+
 
 class Environment(StrEnum):
     DEVELOPMENT = "development"
@@ -44,6 +49,11 @@ class Settings(BaseSettings):
     # Per-check timeout for GET /ready (seconds). Probes must answer quickly.
     ready_timeout_s: float = Field(default=2.0, gt=0, le=30)
 
+    # --- Input limits (ADR 0015): checked before any inference work ---
+    max_text_chars: int = Field(default=10_000, ge=1, le=1_000_000)
+    max_texts_per_request: int = Field(default=32, ge=1, le=1_024)
+    max_body_bytes: int = Field(default=2 * 1024 * 1024, ge=1_024, le=64 * 1024 * 1024)
+
     # --- Postgres: either the parts (local, shared with compose.yaml) or one full URL (Fly) ---
     postgres_host: str = "127.0.0.1"
     postgres_port: int = Field(default=5432, ge=1, le=65535)
@@ -67,6 +77,17 @@ class Settings(BaseSettings):
             missing.append("set LEXIS_REDIS_PASSWORD or LEXIS_REDIS_URL")
         if missing:
             raise ValueError("; ".join(missing))
+        return self
+
+    @model_validator(mode="after")
+    def _body_limit_fits_the_largest_valid_batch(self) -> Self:
+        # Otherwise a valid request would get a 413 instead of a useful error.
+        required = minimum_body_bytes(self)
+        if self.max_body_bytes < required:
+            raise ValueError(
+                f"LEXIS_MAX_BODY_BYTES={self.max_body_bytes} is too small for "
+                f"LEXIS_MAX_TEXTS_PER_REQUEST x LEXIS_MAX_TEXT_CHARS; it must be >= {required}"
+            )
         return self
 
     @model_validator(mode="after")
@@ -109,6 +130,12 @@ class Settings(BaseSettings):
         return SecretStr(
             f"redis://:{quote(password, safe='')}@{self.redis_host}:{self.redis_port}/0"
         )
+
+
+def minimum_body_bytes(settings: Settings) -> int:
+    """Smallest body limit that still fits the largest valid text batch, in the worst case."""
+    worst_case = settings.max_texts_per_request * settings.max_text_chars * _JSON_BYTES_PER_CHAR
+    return worst_case + _JSON_MARGIN_BYTES
 
 
 def _secret(value: SecretStr | None) -> str:

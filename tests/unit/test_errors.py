@@ -9,7 +9,7 @@ from fastapi import APIRouter, FastAPI, status
 from httpx import ASGITransport, AsyncClient, Response
 from pydantic import BaseModel, Field
 
-from lexis.api.errors import VALIDATION_ERROR_RESPONSES, ErrorCode, LexisError
+from lexis.api.errors import INPUT_ERROR_RESPONSES, ErrorCode, LexisError
 
 PROBLEM_JSON = "application/problem+json"
 LEAKY = "password=hunter2 host=db.internal"
@@ -35,8 +35,8 @@ def _add_test_routes(app: FastAPI) -> None:
     async def quota() -> None:
         raise QuotaExceededError("Monthly quota of 1000 requests used")
 
-    # Input-accepting routes live on routers with VALIDATION_ERROR_RESPONSES (like /v1).
-    router = APIRouter(responses=VALIDATION_ERROR_RESPONSES)
+    # Input-accepting routes live on routers with INPUT_ERROR_RESPONSES (like /v1).
+    router = APIRouter(responses=INPUT_ERROR_RESPONSES)
 
     @router.post("/_echo")
     async def echo(payload: Payload) -> Payload:

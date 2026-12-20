@@ -14,6 +14,23 @@ updates:
       actions:
         patterns: ["*"]
 
+  # Image tags in compose.yaml (postgres, redis).
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      images:
+        patterns: ["*"]
+    ignore:
+      # A Postgres major upgrade needs pg_upgrade/dump-restore, not an image swap (runbook).
+      - dependency-name: "*postgres*"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: uv
     directory: /
     schedule:

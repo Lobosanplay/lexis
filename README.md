@@ -18,11 +18,14 @@ Grafana · Podman/Docker Compose · Fly.io · React + TypeScript (playground)
 
 ## Development
 
-Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 itself).
+Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 itself) and Podman with
+podman-compose (or Docker with Compose v2) for local services.
 
 ```bash
 uv sync                    # create .venv with runtime + dev dependencies
 uv run pre-commit install  # once per clone: commit, commit-msg and pre-push hooks
+cp .env.example .env       # then set local passwords (docs/runbooks/local-services.md)
+podman compose up -d --wait   # Postgres 18 + Redis 8 on 127.0.0.1
 uv sync --group training   # add the heavy ML training stack (from M3)
 uv run python -c "import lexis; print(lexis.__version__)"
 uv run ruff check . && uv run ruff format --check .   # lint + format

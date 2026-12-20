@@ -5,7 +5,7 @@
 """
 
 import time
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
@@ -34,8 +34,46 @@ class ReadinessResponse(BaseModel):
     checks: dict[str, CheckStatus]
 
 
-@router.get("/health", summary="Liveness probe")
+def _json_example(summary: str, value: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "content": {
+            "application/json": {"examples": {"default": {"summary": summary, "value": value}}}
+        }
+    }
+
+
+_READY_EXAMPLE = {
+    "status": "ready",
+    "checks": {
+        "postgres": {"status": "ok", "latency_ms": 3.1},
+        "redis": {"status": "ok", "latency_ms": 0.9},
+    },
+}
+_NOT_READY_EXAMPLE = {
+    "status": "not_ready",
+    "checks": {
+        "postgres": {"status": "ok", "latency_ms": 2.8},
+        "redis": {"status": "error", "latency_ms": 0.4, "error": "ConnectionError"},
+    },
+}
+
+
+@router.get(
+    "/health",
+    summary="Liveness probe",
+    responses={
+        status.HTTP_200_OK: {
+            "description": "The process is alive",
+            **_json_example("Alive", {"status": "ok", "version": "0.1.0", "uptime_s": 3621.5}),
+        }
+    },
+)
 async def health(request: Request) -> HealthResponse:
+    """Is the process alive? Always 200 while it can answer.
+
+    Never touches the database or Redis, so a dependency outage can't make an orchestrator
+    restart healthy containers. Use `/ready` to decide whether to send traffic.
+    """
     started_at: float = request.app.state.started_at
     return HealthResponse(
         status="ok", version=__version__, uptime_s=round(time.monotonic() - started_at, 3)
@@ -45,9 +83,25 @@ async def health(request: Request) -> HealthResponse:
 @router.get(
     "/ready",
     summary="Readiness probe",
-    responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": ReadinessResponse}},
+    responses={
+        status.HTTP_200_OK: {
+            "description": "Every dependency check passed",
+            **_json_example("All dependencies up", _READY_EXAMPLE),
+        },
+        status.HTTP_503_SERVICE_UNAVAILABLE: {
+            "model": ReadinessResponse,
+            # A probe answer, not an API error: same body as 200 (ADR 0013).
+            "description": "At least one dependency check failed or timed out",
+            **_json_example("Redis unreachable", _NOT_READY_EXAMPLE),
+        },
+    },
 )
 async def ready(request: Request, response: Response, settings: SettingsDep) -> ReadinessResponse:
+    """Can this instance serve traffic? Runs every dependency check concurrently.
+
+    Each check has its own timeout (`LEXIS_READY_TIMEOUT_S`). Errors show only the exception
+    type, never messages (they contain hosts and ports).
+    """
     checks: list[ReadinessCheck] = request.app.state.readiness_checks
     results = await run_checks(checks, timeout_s=settings.ready_timeout_s)
 

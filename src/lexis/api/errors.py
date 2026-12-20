@@ -19,6 +19,8 @@ from lexis.api.request_id import REQUEST_ID_HEADER, get_request_id
 
 PROBLEM_JSON = "application/problem+json"
 _DOCS_URL = "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md"
+_VALIDATION_ERROR_DETAIL = "The request is invalid. See `errors` for each problem."
+_INTERNAL_ERROR_DETAIL = "An unexpected error occurred. Quote the request_id when reporting it."
 
 
 class ErrorCode(StrEnum):
@@ -74,6 +76,10 @@ class LexisError(Exception):
         self.detail = detail
 
 
+def _type_uri(code: ErrorCode) -> str:
+    return f"{_DOCS_URL}#{code.value.lower()}"
+
+
 def problem_response(
     request: Request,
     *,
@@ -86,7 +92,7 @@ def problem_response(
 ) -> JSONResponse:
     request_id = get_request_id(request)
     problem = ProblemDetails(
-        type=f"{_DOCS_URL}#{code.value.lower()}",
+        type=_type_uri(code),
         title=title or HTTPStatus(status_code).phrase,
         status=status_code,
         detail=detail,
@@ -117,7 +123,7 @@ async def _validation_error(request: Request, exc: Exception) -> JSONResponse:
         request,
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
         code=ErrorCode.VALIDATION_ERROR,
-        detail="The request is invalid. See `errors` for each problem.",
+        detail=_VALIDATION_ERROR_DETAIL,
         errors=errors,
     )
 
@@ -151,7 +157,7 @@ async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
         request,
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         code=ErrorCode.INTERNAL_ERROR,
-        detail="An unexpected error occurred. Quote the request_id when reporting it.",
+        detail=_INTERNAL_ERROR_DETAIL,
     )
 
 
@@ -162,24 +168,81 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(Exception, _unhandled_error)
 
 
-def _problem_response_doc(description: str) -> dict[str, Any]:
+_EXAMPLE_REQUEST_ID = "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+
+
+def _problem_example(
+    status_code: int, code: ErrorCode, detail: str, errors: list[FieldError] | None = None
+) -> dict[str, Any]:
+    # Built with the real model, so an example can't drift from the schema (ADR 0016).
+    problem = ProblemDetails(
+        type=_type_uri(code),
+        title=HTTPStatus(status_code).phrase,
+        status=status_code,
+        detail=detail,
+        code=code,
+        request_id=_EXAMPLE_REQUEST_ID,
+        errors=errors,
+    )
+    return problem.model_dump(mode="json", exclude_none=True)
+
+
+def _problem_response_doc(
+    description: str, summary: str, example: dict[str, Any]
+) -> dict[str, Any]:
     # `model` registers ProblemDetails in components; `content` sets the real media type.
     return {
         "description": description,
         "model": ProblemDetails,
-        "content": {PROBLEM_JSON: {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}},
+        "content": {
+            PROBLEM_JSON: {
+                "schema": {"$ref": "#/components/schemas/ProblemDetails"},
+                "examples": {example["code"].lower(): {"summary": summary, "value": example}},
+            }
+        },
     }
 
 
 # Every route can fail unexpectedly.
 APP_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
-    status.HTTP_500_INTERNAL_SERVER_ERROR: _problem_response_doc("Unexpected error"),
+    status.HTTP_500_INTERNAL_SERVER_ERROR: _problem_response_doc(
+        "Unexpected error. No internals are returned; quote the request_id.",
+        "Unhandled server error",
+        _problem_example(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            ErrorCode.INTERNAL_ERROR,
+            _INTERNAL_ERROR_DETAIL,
+        ),
+    ),
 }
 # Only routers whose routes accept input (e.g. /v1). The 422 entry also stops FastAPI adding
 # its own default `HTTPValidationError` schema. 413: the body size limit (ADR 0015).
 INPUT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
-    status.HTTP_413_CONTENT_TOO_LARGE: _problem_response_doc("Request body too large"),
-    status.HTTP_422_UNPROCESSABLE_CONTENT: _problem_response_doc("Validation error"),
+    status.HTTP_413_CONTENT_TOO_LARGE: _problem_response_doc(
+        "Request body larger than LEXIS_MAX_BODY_BYTES",
+        "Body over the size limit",
+        _problem_example(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            ErrorCode.PAYLOAD_TOO_LARGE,
+            "The request body exceeds the limit of 2097152 bytes.",
+        ),
+    ),
+    status.HTTP_422_UNPROCESSABLE_CONTENT: _problem_response_doc(
+        "Validation error; `errors` lists each problem's location",
+        "A text over the character limit",
+        _problem_example(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ErrorCode.VALIDATION_ERROR,
+            _VALIDATION_ERROR_DETAIL,
+            [
+                FieldError(
+                    loc=["body", "texts", 1],
+                    msg="String should have at most 10000 characters",
+                    type="string_too_long",
+                )
+            ],
+        ),
+    ),
 }
 
 
@@ -195,6 +258,11 @@ def problem_aware_openapi(app: FastAPI) -> dict[str, Any]:
             summary=app.summary,
             description=app.description,
             routes=app.routes,
+            # get_openapi only knows what it's given: without these, tags, license and
+            # external docs set on the app silently disappear (ADR 0016).
+            tags=app.openapi_tags,
+            license_info=app.license_info,
+            external_docs=app.openapi_external_docs,
         )
         for path in schema.get("paths", {}).values():
             for operation in path.values():

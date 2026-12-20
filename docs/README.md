@@ -12,6 +12,7 @@ Each folder has a `0000-template.md` to copy.
 | [concepts/](concepts/) | Learning notes: techniques explained the first time they're used |
 | [models/](models/) | Model cards: data, metrics, limits, bias |
 | [runbooks/](runbooks/) | Step-by-step operational procedures |
+| [api/openapi.json](api/openapi.json) | The committed public API contract (generated; see ADR 0016) |
 | [devlog/](devlog/) | Per-session log: done, learned, blocked, next |
 
 ## Index
@@ -32,6 +33,7 @@ Each folder has a `0000-template.md` to copy.
 - [0013: Errors as RFC 9457 Problem Details with `code` and `request_id`](adr/0013-error-format-problem-details.md)
 - [0014: Structured logging with structlog, one pipeline for all loggers](adr/0014-structured-logging.md)
 - [0015: Input limits: body size middleware, shared TextBatch schema, limits from settings](adr/0015-input-limits.md)
+- [0016: OpenAPI as a committed contract: snapshot, schema rules, operation IDs](adr/0016-openapi-contract-snapshot.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -60,6 +62,7 @@ Each folder has a `0000-template.md` to copy.
 - [Structured logging (structlog, processors, stdlib integration)](concepts/structured-logging.md)
 - [Request correlation with contextvars](concepts/contextvars-and-request-correlation.md)
 - [Input validation and defensive limits](concepts/input-validation-and-defensive-limits.md)
+- [API contracts, OpenAPI and schema snapshot testing](concepts/api-contracts-and-schema-snapshots.md)
 
 ### Models
 _None yet._
@@ -69,8 +72,9 @@ _None yet._
 - [Local services (Postgres + Redis)](runbooks/local-services.md)
 - [Kanban workflow (issue → branch → PR → squash)](runbooks/kanban-workflow.md)
 - [Investigate a request from its request_id](runbooks/investigate-a-request.md)
+- [Change the public API safely](runbooks/change-the-public-api.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, and issue #25, input limits)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, and issue #26, OpenAPI contract)

@@ -117,6 +117,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
   hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
   every input (max characters, max batch size).
+- **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
+  `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
+  docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow
+  `docs/runbooks/change-the-public-api.md`.
 - **CI is the gate**: every PR must pass `lint`, `typecheck`, `test`, `secrets` and the PR-title check
   (`.github/workflows/`). Reproduce failures with `docs/runbooks/ci-failures.md`. GitHub Actions are pinned
   by commit SHA; workflow changes must pass zizmor.
@@ -194,4 +198,5 @@ cp .env.example .env                     # once; set local passwords
 podman compose up -d --wait              # postgres + redis (available now; see docs/runbooks/local-services.md)
 uv run alembic upgrade head
 uv run uvicorn --factory lexis.main:create_app --reload   # API (available now; ADR 0009)
+uv run python scripts/export_openapi.py  # regenerate docs/api/openapi.json after an intended API change (ADR 0016)
 ```

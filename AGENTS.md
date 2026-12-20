@@ -108,6 +108,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
   Never use `--no-verify`. (Sole exception: proving CI can fail, on a throwaway draft PR, see ADR 0005.)
 - **ADRs**: any architectural or hard-to-reverse choice gets `docs/adr/NNNN-title.md` *before*
   or *with* the implementation.
+- **Configuration** (ADR 0007): every setting is a field on `lexis.core.settings.Settings`, read from
+  `LEXIS_*` env vars, listed in `.env.example` with `[secret]`/`[config]` and a comment, and covered by a
+  test. Never read `os.environ` directly. Secrets are `SecretStr`; call `.get_secret_value()` only where a
+  driver needs it, never in logs. `.env` files are never committed (hook `forbid-env-files`).
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
   hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
   every input (max characters, max batch size).

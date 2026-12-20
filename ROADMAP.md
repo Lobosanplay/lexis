@@ -13,13 +13,13 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] pre-commit hooks: ruff, format, gitleaks secret scan, whitespace/EOF
 - [x] GitHub Actions CI: lint, typecheck, test on PRs and `main`
 - [x] `compose.yaml` with Postgres + Redis, verified with Podman
-- [ ] `.env.example` + settings policy (no secrets in git)
+- [x] `.env.example` + settings policy (no secrets in git)
 - [ ] Issue/PR templates with the docs checklist; labels; branch protection on `main`
 - [ ] Docs skeleton verified: templates, index, first devlog, ADR 0001
 
 ## M1: API skeleton
 
-- [ ] FastAPI app factory + `pydantic-settings` config
+- [ ] FastAPI app factory + wire `Settings` (class added in #7) with a cached `get_settings()`
 - [ ] `/v1` router, `GET /health` (liveness) and `GET /ready` (dependency readiness)
 - [ ] Error envelope (`code`, `message`, `request_id`) + exception handlers
 - [ ] Request ID middleware + structlog JSON logging (no request text logged)

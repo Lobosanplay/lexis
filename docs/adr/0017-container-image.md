@@ -52,7 +52,8 @@ small, run as non-root, contain no secrets or build tools, and be checked in CI.
 
 ## Consequences
 
-- Image size 192 MB (Podman, 2026-12-20). Removing pip in a later layer hides it from the final filesystem
+- Image size: 192 MB unpacked per Podman locally; 62 MB as reported by Docker's `image inspect` in CI
+  (consistent with a compressed size; the two tools measure differently, so compare like with like). Removing pip in a later layer hides it from the final filesystem
   (and the scanner) but doesn't shrink the base layer.
 - Unfixed Debian findings (51 HIGH at the time) are visible in the CI report but don't block; they clear as
   Debian ships fixes and Dependabot bumps the digest.

@@ -54,7 +54,8 @@ Gating only on findings *with a fix* keeps the signal actionable.
 
 ## How Lexis uses it
 
-- Size: 192 MB. Smoke-tested: non-root (uid 10001), no pytest/pip/gcc/uv, no env files anywhere, code not
+- Size: 192 MB per Podman (unpacked), 62 MB per Docker in CI (it reports a smaller, likely compressed,
+  figure). Compare sizes from the same tool. Smoke-tested: non-root (uid 10001), no pytest/pip/gcc/uv, no env files anywhere, code not
   writable, `/health` and `/ready` 200, Problem Details on 404.
 - The first scan found fixable HIGH CVEs in the base image's **pip** (vendored urllib3, msgpack). The app
   never runs pip, so it's removed from the runtime stage; the gate then passed.

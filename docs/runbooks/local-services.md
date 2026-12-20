@@ -14,6 +14,12 @@ podman compose up -d --wait     # prints "-1" per container: harmless (bug 0001)
 podman ps                       # both should say (healthy)
 ```
 
+## How the app reads these values
+
+`lexis.core.settings.Settings` reads the same `.env` (from the **current directory**, so run commands
+from the repo root). Real environment variables override it. Every variable is documented in
+`.env.example`; see ADR 0007.
+
 ## Daily use
 
 | Task | Command |

@@ -49,6 +49,13 @@ repos:
   # --- Project tools: run through uv so the version comes from uv.lock (one source) ----
   - repo: local
     hooks:
+      # .gitignore can be bypassed with `git add -f`; this can't (ADR 0007).
+      - id: forbid-env-files
+        name: forbid committing .env files (only .env.example)
+        entry: "Real .env files hold secrets and must never be committed. Use .env.example."
+        language: fail
+        files: (^|/)\.env(\..+)?$
+        exclude: (^|/)\.env\.example$
       - id: ruff-check
         name: ruff check (uv.lock version)
         entry: uv run --frozen ruff check --fix --force-exclude

@@ -26,12 +26,15 @@ Each folder has a `0000-template.md` to copy.
 - [0007: Settings policy (twelve-factor config with pydantic-settings)](adr/0007-settings-policy.md)
 - [0008: Protect `main` with a repository ruleset kept as code](adr/0008-branch-protection-ruleset.md)
 - [0009: App factory, settings on `app.state`, in-memory test client](adr/0009-app-factory-and-settings-injection.md)
+- [0010: URL-path API versioning; probes at the root](adr/0010-api-versioning-and-probe-paths.md)
+- [0011: Postgres and Redis client libraries (asyncpg, redis-py)](adr/0011-postgres-and-redis-clients.md)
+- [0012: Integration tests run in CI against compose services](adr/0012-integration-tests-in-ci.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
 
 ### Features
-_None yet._
+- [Health (liveness) and readiness probes](features/health-and-readiness.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -45,6 +48,7 @@ _None yet._
 - [Docs as code, ADRs and keeping documentation honest](concepts/docs-as-code-and-adrs.md)
 - [ASGI, Uvicorn, FastAPI, the app factory and lifespan](concepts/asgi-and-app-factory.md)
 - [Dependency injection in FastAPI](concepts/dependency-injection.md)
+- [Liveness vs readiness probes](concepts/liveness-vs-readiness.md)
 
 ### Models
 _None yet._
@@ -57,4 +61,4 @@ _None yet._
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, and issue #21, app factory)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, and issue #22, probes)

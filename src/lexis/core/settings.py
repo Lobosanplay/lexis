@@ -39,6 +39,8 @@ class Settings(BaseSettings):
 
     env: Environment = Environment.DEVELOPMENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # Per-check timeout for GET /ready (seconds). Probes must answer quickly.
+    ready_timeout_s: float = Field(default=2.0, gt=0, le=30)
 
     # --- Postgres: either the parts (local, shared with compose.yaml) or one full URL (Fly) ---
     postgres_host: str = "127.0.0.1"

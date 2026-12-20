@@ -16,9 +16,11 @@ from fastapi import FastAPI
 
 from lexis import __version__
 from lexis.api import probes, v1
+from lexis.api.access_log import AccessLogMiddleware
 from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, register_error_handlers
 from lexis.api.request_id import RequestIDMiddleware
 from lexis.core.checks import PostgresCheck, RedisCheck
+from lexis.core.logging import configure_logging
 from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
 
@@ -46,6 +48,7 @@ def create_app(
             `settings`. Tests pass fakes.
     """
     settings = settings if settings is not None else Settings()
+    configure_logging(settings)  # process-wide (ADR 0014)
     app = FastAPI(
         title="Lexis",
         summary="Bilingual (EN/ES) NLP inference platform",
@@ -61,6 +64,8 @@ def create_app(
     )
     app.openapi = lambda: problem_aware_openapi(app)
     register_error_handlers(app)
+    # Last added = outermost: RequestID binds the ID before AccessLog runs inside it.
+    app.add_middleware(AccessLogMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.include_router(probes.router)
     app.include_router(v1.router)

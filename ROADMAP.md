@@ -22,7 +22,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] FastAPI app factory + wire `Settings` (class added in #7) with a cached `get_settings()`
 - [x] `/v1` router, `GET /health` (liveness) and `GET /ready` (dependency readiness); probes at the root (ADR 0010)
 - [x] Error envelope + exception handlers: RFC 9457 Problem Details with `code` and `request_id` (ADR 0013)
-- [ ] structlog JSON logging with request IDs (middleware done in #23; no request text logged)
+- [x] structlog JSON logging with request IDs, access log, no request text logged (ADR 0014)
 - [ ] Input limits: max characters per text, max texts per request
 - [ ] OpenAPI metadata, examples, and a contract test against the schema
 - [ ] Containerfile (multi-stage, non-root) for the API

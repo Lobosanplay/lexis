@@ -39,6 +39,8 @@ class Settings(BaseSettings):
 
     env: Environment = Environment.DEVELOPMENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # None: console in development, JSON everywhere else (ADR 0014).
+    log_format: Literal["json", "console"] | None = None
     # Per-check timeout for GET /ready (seconds). Probes must answer quickly.
     ready_timeout_s: float = Field(default=2.0, gt=0, le=30)
 

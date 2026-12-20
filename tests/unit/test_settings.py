@@ -3,7 +3,6 @@
 env > .env > defaults, secrets hidden, fail fast, production guard.
 """
 
-import os
 from pathlib import Path
 
 import pytest
@@ -11,15 +10,7 @@ from pydantic import ValidationError
 
 from lexis.core.settings import Environment, Settings
 
-
-@pytest.fixture(autouse=True)
-def isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Run each test in an empty dir with no LEXIS_* vars, so the developer's .env can't leak in."""
-    for name in list(os.environ):
-        if name.startswith("LEXIS_"):
-            monkeypatch.delenv(name)
-    monkeypatch.chdir(tmp_path)
-    return tmp_path
+# `isolated_env` (tests/conftest.py, autouse): empty cwd, no LEXIS_* variables.
 
 
 @pytest.fixture

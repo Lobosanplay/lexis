@@ -192,5 +192,5 @@ uv run pre-commit run --hook-stage pre-push --all-files   # pyright + pytest --c
 cp .env.example .env                     # once; set local passwords
 podman compose up -d --wait              # postgres + redis (available now; see docs/runbooks/local-services.md)
 uv run alembic upgrade head
-uv run fastapi dev src/lexis/main.py
+uv run uvicorn --factory lexis.main:create_app --reload   # API (available now; ADR 0009)
 ```

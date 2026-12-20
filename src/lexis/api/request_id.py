@@ -8,6 +8,7 @@ anything else (spaces, newlines, markup) could forge log lines or inject content
 import re
 import uuid
 
+import structlog
 from fastapi import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -36,6 +37,10 @@ class RequestIDMiddleware:
 
         request_id = _incoming_id(scope) or uuid.uuid4().hex
         scope.setdefault("state", {})["request_id"] = request_id
+        # Every log call during this request (any depth) gets request_id (ADR 0014).
+        # Each request runs in its own asyncio task, so contexts never mix.
+        structlog.contextvars.clear_contextvars()
+        structlog.contextvars.bind_contextvars(request_id=request_id)
 
         async def send_with_id(message: Message) -> None:
             if message["type"] == "http.response.start":

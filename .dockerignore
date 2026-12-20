@@ -1,0 +1,29 @@
+# Build context exclusions for the Containerfile (ADR 0017). Read by Docker and Podman.
+# Keep a single file: Podman prefers .containerignore and would ignore this one if both existed.
+# The builder only needs pyproject.toml, uv.lock, README.md, LICENSE and src/.
+
+# Secrets: an image layer is readable by anyone who can pull the image.
+.env
+.env.*
+
+# VCS, local environments, caches
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+.coverage
+.coverage.*
+htmlcov
+
+# Not needed at runtime
+tests
+docs
+scripts
+web
+models
+data
+*.md
+!README.md

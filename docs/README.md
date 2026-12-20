@@ -34,10 +34,12 @@ Each folder has a `0000-template.md` to copy.
 - [0014: Structured logging with structlog, one pipeline for all loggers](adr/0014-structured-logging.md)
 - [0015: Input limits: body size middleware, shared TextBatch schema, limits from settings](adr/0015-input-limits.md)
 - [0016: OpenAPI as a committed contract: snapshot, schema rules, operation IDs](adr/0016-openapi-contract-snapshot.md)
+- [0017: Production container image: Debian slim base, uv multi-stage, non-root](adr/0017-container-image.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
 - [0002: httpx logs every request's full URL (including query strings) at INFO](bugs/0002-httpx-logs-full-urls-with-query-strings.md)
+- [0003: `RUN --mount=type=bind` can't read build-context files under rootless Podman on SELinux](bugs/0003-selinux-blocks-bind-mounts-in-podman-build.md)
 
 ### Features
 - [Health (liveness) and readiness probes](features/health-and-readiness.md)
@@ -63,6 +65,7 @@ Each folder has a `0000-template.md` to copy.
 - [Request correlation with contextvars](concepts/contextvars-and-request-correlation.md)
 - [Input validation and defensive limits](concepts/input-validation-and-defensive-limits.md)
 - [API contracts, OpenAPI and schema snapshot testing](concepts/api-contracts-and-schema-snapshots.md)
+- [Container images for Python (layers, caching, multi-stage, non-root, digests)](concepts/container-images-for-python.md)
 
 ### Models
 _None yet._
@@ -73,8 +76,9 @@ _None yet._
 - [Kanban workflow (issue → branch → PR → squash)](runbooks/kanban-workflow.md)
 - [Investigate a request from its request_id](runbooks/investigate-a-request.md)
 - [Change the public API safely](runbooks/change-the-public-api.md)
+- [Build and run the API image](runbooks/build-and-run-the-image.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, and issue #26, OpenAPI contract)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)

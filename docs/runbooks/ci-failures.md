@@ -19,6 +19,7 @@ Read the **first** error, not the last line ("Process completed with exit code 1
 | `lint (pre-commit)` | `SKIP=no-commit-to-branch uv run pre-commit run --all-files --show-diff-on-failure` | `files were modified by this hook`: a fixer changed something. Run it locally, review, commit the fix. zizmor finding: fix the workflow, don't suppress it |
 | `typecheck (pyright)` | `uv run pyright` | Missing annotations, unknown types from untyped libraries (see ADR 0002) |
 | `test (pytest + coverage)` | `podman compose up -d --wait && uv run pytest --cov` (the job runs integration tests against compose, ADR 0012) | Failing test, or `Required test coverage of 85.0% not reached`: add tests for the lines listed under `Missing`. Integration failures: check the job's "Service logs on failure" step |
+| `image (build, smoke, scan)` | `podman compose --profile app up -d --wait --build && scripts/smoke-image.sh podman`; scan: see [build and run the image](build-and-run-the-image.md) | Build error (lockfile, missing file in the build context: check `.dockerignore`); a smoke check `FAIL …` line names the rule broken; trivy gate: a fixable HIGH/CRITICAL, so bump the package or base image (runbook) |
 | `secrets (gitleaks, full history)` | `gitleaks git --redact --verbose .` (v8.30.0) | A secret in **any** commit. **Rotate it first**, then see the pre-commit concept page; record it in `docs/bugs/` |
 | `conventional PR title` | Check the title against `type: lowercase subject` | `gh pr edit <PR#> --title "feat: …"`; the check re-runs automatically on edit |
 

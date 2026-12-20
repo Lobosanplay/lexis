@@ -149,7 +149,7 @@ The owner wants to understand every line. For every change, the agent must:
 | `docs/concepts/slug.md` | Every technique or concept introduced for the first time, explained for a learner | `docs/concepts/0000-template.md` |
 | `docs/models/<task>.md` | Every trained model: data, metrics, limits, bias notes (the model card) | written in M3 |
 | `docs/devlog/YYYY-MM-DD.md` | Each working session: what was done, learned, blocked, next | `docs/devlog/0000-template.md` |
-| `docs/runbooks/slug.md` | Operational procedures: deploy, rotate keys, restore DB, roll back a model | as needed |
+| `docs/runbooks/slug.md` | Operational procedures: deploy, rotate keys, restore DB, roll back a model | `docs/runbooks/0000-template.md` |
 
 Rules:
 
@@ -162,6 +162,9 @@ Rules:
 - Update `docs/README.md` (the index) when adding a doc.
 - Every PR must update the relevant docs or state why none apply (see the PR template checklist).
 - Write for the owner six months from now: concrete, with commands and real error text.
+- These rules are **tested** (`tests/contract/test_docs.py`): every doc indexed, relative links resolve,
+  ADR/bug numbering sequential, bug records contain their required sections, ADRs have a status.
+  Tests check structure, not truth, so review still matters.
 
 ## 9. Definition of Done
 

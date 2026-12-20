@@ -1,10 +1,13 @@
 # NNNN: Short description of the bug
 
+<!-- Required sections are checked by tests/contract/test_docs.py. -->
+
 - **Date found:** YYYY-MM-DD · **Date fixed:** YYYY-MM-DD
 - **Severity:** low | medium | high | critical
 - **Area:** api | auth | db | jobs | inference | training | infra | ci | web
 - **Issue/PR:** # / #
-- **Fix commit:** `sha`
+- **Resolution:** fixed | upstream – documented | won't fix | duplicate of NNNN
+- **Fix commit:** `sha` (or n/a)
 
 ## Symptom
 

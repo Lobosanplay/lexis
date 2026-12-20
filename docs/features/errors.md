@@ -85,6 +85,11 @@ Each `type` URI links to one of these headings. New codes are added with the fea
 
 405. The path exists but not for this HTTP method. The `Allow` header lists valid methods.
 
+### PAYLOAD_TOO_LARGE
+
+413. The request body is larger than `LEXIS_MAX_BODY_BYTES`. Rejected before the body is parsed
+(see [input limits](input-limits.md)).
+
 ### HTTP_ERROR
 
 Any other HTTP error status without a dedicated code yet. Check `status` and `title`.
@@ -102,8 +107,8 @@ operator can find the logged traceback.
   is generated (it will be written to logs in #24, so it can't contain spaces, newlines or markup).
 - **Exception**: `GET /ready`'s `503` keeps its probe body (`status` + `checks`), because orchestrators read it
   as is. It still has `X-Request-ID`.
-- OpenAPI documents 500 on every route and 422 on routers that accept input (`/v1`), both as
-  `application/problem+json` only.
+- OpenAPI documents 500 on every route, and 413 and 422 on routers that accept input (`/v1`,
+  `INPUT_ERROR_RESPONSES`), all as `application/problem+json` only.
 
 ## Configuration
 
@@ -121,5 +126,5 @@ curl -i -H 'X-Request-ID: my-trace-1' http://127.0.0.1:8000/nope
 
 ## Known limitations / future work
 
-- M2 adds `UNAUTHORIZED`, `RATE_LIMITED` and `QUOTA_EXCEEDED`; #25 adds `PAYLOAD_TOO_LARGE`.
+- M2 adds `UNAUTHORIZED`, `RATE_LIMITED` and `QUOTA_EXCEEDED`.
 - Logging of the request ID and 500 tracebacks through structlog arrives in #24.

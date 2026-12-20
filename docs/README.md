@@ -31,6 +31,7 @@ Each folder has a `0000-template.md` to copy.
 - [0012: Integration tests run in CI against compose services](adr/0012-integration-tests-in-ci.md)
 - [0013: Errors as RFC 9457 Problem Details with `code` and `request_id`](adr/0013-error-format-problem-details.md)
 - [0014: Structured logging with structlog, one pipeline for all loggers](adr/0014-structured-logging.md)
+- [0015: Input limits: body size middleware, shared TextBatch schema, limits from settings](adr/0015-input-limits.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -40,6 +41,7 @@ Each folder has a `0000-template.md` to copy.
 - [Health (liveness) and readiness probes](features/health-and-readiness.md)
 - [Error responses (Problem Details) and request IDs](features/errors.md)
 - [Structured logging and request correlation](features/logging.md)
+- [Input limits](features/input-limits.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -57,6 +59,7 @@ Each folder has a `0000-template.md` to copy.
 - [API error handling, RFC 9457 Problem Details and request IDs](concepts/error-handling-and-problem-details.md)
 - [Structured logging (structlog, processors, stdlib integration)](concepts/structured-logging.md)
 - [Request correlation with contextvars](concepts/contextvars-and-request-correlation.md)
+- [Input validation and defensive limits](concepts/input-validation-and-defensive-limits.md)
 
 ### Models
 _None yet._
@@ -70,4 +73,4 @@ _None yet._
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
-- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, and issue #24, logging)
+- [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, and issue #25, input limits)

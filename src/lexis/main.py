@@ -17,7 +17,9 @@ from fastapi import FastAPI
 from lexis import __version__
 from lexis.api import probes, v1
 from lexis.api.access_log import AccessLogMiddleware
+from lexis.api.body_limit import BodySizeLimitMiddleware
 from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, register_error_handlers
+from lexis.api.limits import document_limits
 from lexis.api.request_id import RequestIDMiddleware
 from lexis.core.checks import PostgresCheck, RedisCheck
 from lexis.core.logging import configure_logging
@@ -62,9 +64,11 @@ def create_app(
         if readiness_checks is not None
         else [PostgresCheck(settings.database_dsn()), RedisCheck(settings.redis_dsn())]
     )
-    app.openapi = lambda: problem_aware_openapi(app)
+    app.openapi = lambda: document_limits(problem_aware_openapi(app), settings)
     register_error_handlers(app)
-    # Last added = outermost: RequestID binds the ID before AccessLog runs inside it.
+    # Last added = outermost: RequestID → AccessLog → BodySizeLimit → app. The body limit is
+    # innermost so its 413 has a request ID and is access-logged (ADR 0015).
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(RequestIDMiddleware)
     app.include_router(probes.router)

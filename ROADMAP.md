@@ -20,7 +20,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 ## M1: API skeleton
 
 - [x] FastAPI app factory + wire `Settings` (class added in #7) with a cached `get_settings()`
-- [ ] `/v1` router, `GET /health` (liveness) and `GET /ready` (dependency readiness)
+- [x] `/v1` router, `GET /health` (liveness) and `GET /ready` (dependency readiness); probes at the root (ADR 0010)
 - [ ] Error envelope (`code`, `message`, `request_id`) + exception handlers
 - [ ] Request ID middleware + structlog JSON logging (no request text logged)
 - [ ] Input limits: max characters per text, max texts per request

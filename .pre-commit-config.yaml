@@ -75,9 +75,10 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
+      # Integration tests (need running services) and the coverage gate run in CI (ADR 0012).
       - id: pytest
-        name: pytest + coverage gate
-        entry: uv run --frozen pytest --cov -q
+        name: pytest (unit + contract)
+        entry: uv run --frozen pytest -m "not integration" -q
         language: unsupported
         pass_filenames: false
         always_run: true

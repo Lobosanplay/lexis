@@ -77,14 +77,22 @@ jobs:
           enable-cache: true
           cache-python: true
       - run: uv sync --locked
-      # Full suite (no -m filter), so exit code 5 "no tests collected" can't happen here.
+      # Integration tests need the real services (ADR 0012): same compose.yaml as local dev.
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait --wait-timeout 120
+      # Full suite incl. integration, so coverage counts the real-service paths.
       - run: uv run --frozen pytest --cov --cov-report=term-missing --cov-report=markdown:coverage.md
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
       - name: Coverage summary
         if: always()
         run: |
           if [ -f coverage.md ]; then
             { echo "## Coverage"; cat coverage.md; } >> "$GITHUB_STEP_SUMMARY"
           fi
+      - if: always()
+        run: docker compose down -v
 
   compose:
     name: compose (docker, boot + healthy)

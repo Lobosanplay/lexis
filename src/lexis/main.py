@@ -9,12 +9,15 @@ nothing and reads no settings.
 """
 
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from lexis import __version__
+from lexis.api import probes, v1
+from lexis.core.checks import PostgresCheck, RedisCheck
+from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
 
 
@@ -28,18 +31,31 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     yield
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    readiness_checks: Sequence[ReadinessCheck] | None = None,
+) -> FastAPI:
     """Build a new, independent Lexis app.
 
     Args:
         settings: configuration for this app. Defaults to reading the environment
             (`Settings()`: env vars > .env > defaults). Tests pass their own.
+        readiness_checks: checks run by GET /ready. Defaults to Postgres + Redis from
+            `settings`. Tests pass fakes.
     """
+    settings = settings if settings is not None else Settings()
     app = FastAPI(
         title="Lexis",
         summary="Bilingual (EN/ES) NLP inference platform",
         version=__version__,
         lifespan=lifespan,
     )
-    app.state.settings = settings if settings is not None else Settings()
+    app.state.settings = settings
+    app.state.readiness_checks = list(
+        readiness_checks
+        if readiness_checks is not None
+        else [PostgresCheck(settings.database_dsn()), RedisCheck(settings.redis_dsn())]
+    )
+    app.include_router(probes.router)
+    app.include_router(v1.router)
     return app

@@ -2,4 +2,6 @@
 
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/v1")
+from lexis.api.errors import VALIDATION_ERROR_RESPONSES
+
+router = APIRouter(prefix="/v1", responses=VALIDATION_ERROR_RESPONSES)

@@ -26,6 +26,7 @@ uv sync                    # create .venv with runtime + dev dependencies
 uv run pre-commit install  # once per clone: commit, commit-msg and pre-push hooks
 cp .env.example .env       # then set local passwords (docs/runbooks/local-services.md)
 podman compose up -d --wait   # Postgres 18 + Redis 8 on 127.0.0.1
+uv run uvicorn --factory lexis.main:create_app --reload   # API on http://127.0.0.1:8000/docs
 uv sync --group training   # add the heavy ML training stack (from M3)
 uv run python -c "import lexis; print(lexis.__version__)"
 uv run ruff check . && uv run ruff format --check .   # lint + format

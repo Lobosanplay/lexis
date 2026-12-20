@@ -3,7 +3,7 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: **M0 – Project setup** complete · next: **M1 – API skeleton**
+> Status: M0 complete · **M1 – API skeleton** (in progress)
 
 ## M0: Project setup
 
@@ -19,7 +19,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 
 ## M1: API skeleton
 
-- [ ] FastAPI app factory + wire `Settings` (class added in #7) with a cached `get_settings()`
+- [x] FastAPI app factory + wire `Settings` (class added in #7) with a cached `get_settings()`
 - [ ] `/v1` router, `GET /health` (liveness) and `GET /ready` (dependency readiness)
 - [ ] Error envelope (`code`, `message`, `request_id`) + exception handlers
 - [ ] Request ID middleware + structlog JSON logging (no request text logged)

@@ -4,6 +4,7 @@ Every error the API returns has the same shape and media type (`application/prob
 The catalogue of codes is documented in docs/features/errors.md (enforced by a contract test).
 """
 
+from collections.abc import Mapping
 from enum import StrEnum
 from http import HTTPStatus
 from typing import Any, ClassVar, cast
@@ -27,6 +28,7 @@ class ErrorCode(StrEnum):
     """Stable, machine-readable error codes. Clients branch on these, never on messages."""
 
     BAD_REQUEST = "BAD_REQUEST"
+    UNAUTHORIZED = "UNAUTHORIZED"
     VALIDATION_ERROR = "VALIDATION_ERROR"
     NOT_FOUND = "NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
@@ -70,10 +72,27 @@ class LexisError(Exception):
     status_code: ClassVar[int] = status.HTTP_400_BAD_REQUEST
     code: ClassVar[ErrorCode] = ErrorCode.BAD_REQUEST
     title: ClassVar[str] = "Bad Request"
+    headers: ClassVar[Mapping[str, str]] = {}  # e.g. WWW-Authenticate on 401
 
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+# One message for every authentication failure, so clients can't tell a revoked key from an
+# unknown one (ADR 0021). The reason is logged server-side instead.
+UNAUTHORIZED_DETAIL = "A valid API key is required: send `Authorization: Bearer lx_...`."
+
+
+class UnauthorizedError(LexisError):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = ErrorCode.UNAUTHORIZED
+    title = "Unauthorized"
+    # RFC 9110: a 401 must say which scheme to use.
+    headers: ClassVar[Mapping[str, str]] = {"WWW-Authenticate": "Bearer"}
+
+    def __init__(self) -> None:
+        super().__init__(UNAUTHORIZED_DETAIL)
 
 
 def _type_uri(code: ErrorCode) -> str:
@@ -147,6 +166,7 @@ async def _lexis_error(request: Request, exc: Exception) -> JSONResponse:
         code=exc.code,
         title=exc.title,
         detail=exc.detail,
+        headers=dict(exc.headers),
     )
 
 
@@ -215,7 +235,7 @@ APP_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
         ),
     ),
 }
-# Only routers whose routes accept input (e.g. /v1). The 422 entry also stops FastAPI adding
+# Only routers whose routes accept input (M4: /v1/classify). The 422 entry also stops FastAPI adding
 # its own default `HTTPValidationError` schema. 413: the body size limit (ADR 0015).
 INPUT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     status.HTTP_413_CONTENT_TOO_LARGE: _problem_response_doc(
@@ -242,6 +262,15 @@ INPUT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
                 )
             ],
         ),
+    ),
+}
+
+# Routers that require an API key (/v1, ADR 0021).
+AUTH_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_401_UNAUTHORIZED: _problem_response_doc(
+        "Missing, malformed, unknown or revoked API key (all answered alike)",
+        "No valid API key",
+        _problem_example(status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, UNAUTHORIZED_DETAIL),
     ),
 }
 

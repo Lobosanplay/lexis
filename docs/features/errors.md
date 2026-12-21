@@ -73,6 +73,12 @@ Each `type` URI links to one of these headings. New codes are added with the fea
 
 400. The request is malformed in a way not covered by validation. Also the default for `LexisError`.
 
+### UNAUTHORIZED
+
+401, with `WWW-Authenticate: Bearer`. Every `/v1` request needs `Authorization: Bearer lx_...`. The
+same response is sent whether the key is missing, malformed, unknown, wrong or revoked, so it can't be
+used to probe keys. See [authentication](authentication.md).
+
 ### VALIDATION_ERROR
 
 422. Body, query or path parameters failed validation. `errors` lists each problem's location.

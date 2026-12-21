@@ -232,3 +232,14 @@ def test_validation_errors_never_contain_secret_values(
     message = str(caught.value)
     for secret in ("real-postgres-password", "real-redis-password", "real-but-too-short"):
         assert secret not in message
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_last_used_interval_defaults_to_five_minutes_and_is_bounded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert Settings().api_key_last_used_interval_s == 300
+
+    monkeypatch.setenv("LEXIS_API_KEY_LAST_USED_INTERVAL_S", "0")
+    with pytest.raises(ValidationError, match="api_key_last_used_interval_s"):
+        Settings()

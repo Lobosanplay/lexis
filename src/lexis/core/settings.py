@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     # key can be issued or checked. Changing it invalidates every issued key. Typed optional
     # like the passwords so `Settings()` type-checks; read it through `api_key_pepper_secret()`.
     api_key_pepper: SecretStr | None = Field(default=None, min_length=32)
+    # `last_used_at` is written at most once per interval per key, not on every request (ADR 0021).
+    api_key_last_used_interval_s: int = Field(default=300, ge=1, le=86_400)
 
     @model_validator(mode="after")
     def _require_credentials(self) -> Self:

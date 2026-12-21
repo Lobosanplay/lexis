@@ -109,6 +109,9 @@ asyncio_default_test_loop_scope = "function"
 [tool.coverage.run]
 source = ["lexis"]
 branch = true
+# SQLAlchemy's async ORM runs database I/O in greenlets; without this, coverage loses track of
+# code that runs after an `await` on the database and reports it as never executed (#40).
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 # Enforced whenever coverage runs: `uv run pytest --cov` (CI and before every PR).

@@ -86,7 +86,11 @@ async def db_session(test_database_url: URL) -> AsyncIterator[AsyncSession]:
     engine = create_async_engine(test_database_url, poolclass=NullPool)
     async with engine.connect() as connection:
         transaction = await connection.begin()
-        session = AsyncSession(bind=connection, join_transaction_mode="create_savepoint")
+        # expire_on_commit matches the app's sessionmaker (lexis.db.session): without it, code
+        # that commits and then reads an attribute works in production but fails here.
+        session = AsyncSession(
+            bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+        )
         try:
             yield session
         finally:

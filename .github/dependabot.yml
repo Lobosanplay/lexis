@@ -47,6 +47,12 @@ updates:
       # Python minor upgrades (3.13 -> 3.14) are a deliberate change: requires-python, CI, lockfile.
       - dependency-name: "*python*"
         update-types: ["version-update:semver-minor"]
+      # uv's image is on ghcr.io, which publishes no release dates, so the cooldown above can't
+      # apply to it (Dependabot warned on PR #35). uv 0.x minor releases are breaking, so they're
+      # upgraded deliberately with CI's UV_VERSION and the build-backend constraint (issue #36).
+      # Patch bumps still arrive: don't merge one younger than 7 days (runbook).
+      - dependency-name: "astral-sh/uv"
+        update-types: ["version-update:semver-minor"]
 
   - package-ecosystem: uv
     directory: /

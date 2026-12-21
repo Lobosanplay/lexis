@@ -19,6 +19,17 @@ fail() {
   exit 1
 }
 
+# Migrations ship inside the image and run from it (ADR 0019); the app never migrates itself.
+# On a fresh database (always, in CI) /ready must first refuse: the schema isn't at head.
+if ! exec_api python -m lexis.db.migrate current | grep -q '(head)'; then
+  body=$(curl -s "$BASE_URL/ready")
+  grep -q '"SchemaNotAtHeadError"' <<<"$body" || fail "unmigrated /ready did not report the schema: $body"
+  pass "GET /ready before migrating -> 503 SchemaNotAtHeadError"
+fi
+exec_api python -m lexis.db.migrate upgrade || fail "migrations failed inside the image"
+exec_api python -m lexis.db.migrate current | grep -q '(head)' || fail "not at head after upgrade"
+pass "migrations run inside the image (at head)"
+
 for path in /health /ready; do
   status=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL$path")
   [ "$status" = 200 ] || fail "GET $path returned $status"

@@ -29,8 +29,8 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 
 ## M2: Data layer, auth & quotas
 
-- [ ] Async SQLAlchemy 2 engine/session + repository pattern
-- [ ] Alembic migrations; schema: `api_keys`, `usage_events`
+- [x] Async SQLAlchemy 2 engine/session + repository pattern, transactional test database (ADR 0018)
+- [x] Alembic migrations; schema: `api_keys`, `usage_events` (ADR 0019)
 - [ ] API keys: prefix + secret, stored hashed (argon2/sha256 + pepper, decided in an ADR)
 - [ ] Auth dependency: `Authorization: Bearer lx_…` → key principal
 - [ ] Admin endpoints: create / list / revoke keys (admin token)

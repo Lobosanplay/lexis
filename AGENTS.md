@@ -65,14 +65,14 @@ lexis/
 ├── src/lexis/            # Runtime package (API, services, inference, workers)
 │   ├── api/              # FastAPI routers, dependencies, error handlers
 │   ├── core/             # Settings, logging, telemetry, security primitives
-│   ├── db/               # SQLAlchemy models, session, repositories
+│   ├── db/               # SQLAlchemy engine, session, repositories, model registry, migrate CLI
+│   ├── migrations/       # Alembic scripts, shipped in the package so the image can run them (ADR 0019)
 │   ├── inference/        # Model registry, ONNX sessions, pre/post-processing
 │   ├── jobs/             # arq worker + tasks
 │   └── main.py
 ├── training/             # Training pipelines per task (never imported by src/lexis)
 ├── models/               # DVC-tracked exported artifacts + model cards (no binaries in git)
 ├── data/                 # DVC-tracked datasets (no raw data in git)
-├── migrations/           # Alembic
 ├── tests/                # unit/, integration/, contract/
 ├── web/                  # React playground + usage dashboard
 ├── infra/                # compose extras, Grafana dashboards, Prometheus config, Fly config
@@ -117,6 +117,13 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
   hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
   every input (max characters, max batch size).
+- **Data access** (ADR 0018): queries live in repositories (`lexis.db.repository.Repository`), never in
+  endpoints. Repositories may `flush()` but never commit; the code that changes data calls
+  `await session.commit()` explicitly. Use `SessionDep` (one session per request). DB tests use the
+  `db_session` fixture (rolled back after each test).
+- **Schema changes** (ADR 0019): only through a reviewed migration in `src/lexis/migrations/versions/`
+  with a working `downgrade()`; new model modules are imported in `lexis/db/models.py`. Never migrate on
+  app startup. Follow `docs/runbooks/database-migrations.md`.
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow
@@ -196,7 +203,9 @@ uv run pre-commit run --all-files        # (available now)
 uv run pre-commit run --hook-stage pre-push --all-files   # pyright + pytest --cov
 cp .env.example .env                     # once; set local passwords
 podman compose up -d --wait              # postgres + redis (available now; see docs/runbooks/local-services.md)
-uv run alembic upgrade head
+uv run python -m lexis.db.migrate upgrade   # apply migrations (also: current, downgrade -1; ADR 0019)
+uv run alembic revision --autogenerate --rev-id 000N -m "..."   # draft a migration, then review it
+uv run alembic check                    # models and migrations agree
 uv run uvicorn --factory lexis.main:create_app --reload   # API (available now; ADR 0009)
 podman compose --profile app up -d --wait --build && scripts/smoke-image.sh podman   # API image (ADR 0017)
 uv run python scripts/export_openapi.py  # regenerate docs/api/openapi.json after an intended API change (ADR 0016)

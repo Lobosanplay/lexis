@@ -22,10 +22,13 @@ from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, registe
 from lexis.api.limits import document_limits
 from lexis.api.metadata import DESCRIPTION, EXTERNAL_DOCS, LICENSE, TAGS, operation_id
 from lexis.api.request_id import RequestIDMiddleware
-from lexis.core.checks import PostgresCheck, RedisCheck
+from lexis.core.checks import PostgresCheck, RedisCheck, SchemaCheck
 from lexis.core.logging import configure_logging
 from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
+from lexis.db.engine import create_engine
+from lexis.db.migrate import head_revision
+from lexis.db.session import make_sessionmaker
 
 
 @asynccontextmanager
@@ -36,6 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
     app.state.started_at = time.monotonic()
     yield
+    await app.state.engine.dispose()  # close pooled connections (ADR 0018)
 
 
 def create_app(
@@ -47,8 +51,8 @@ def create_app(
     Args:
         settings: configuration for this app. Defaults to reading the environment
             (`Settings()`: env vars > .env > defaults). Tests pass their own.
-        readiness_checks: checks run by GET /ready. Defaults to Postgres + Redis from
-            `settings`. Tests pass fakes.
+        readiness_checks: checks run by GET /ready. Defaults to Postgres, schema at the
+            migration head, and Redis, from `settings`. Tests pass fakes.
     """
     settings = settings if settings is not None else Settings()
     configure_logging(settings)  # process-wide (ADR 0014)
@@ -65,10 +69,19 @@ def create_app(
         responses=APP_ERROR_RESPONSES,
     )
     app.state.settings = settings
+    # Opens no connection yet: the pool connects on first use (ADR 0018).
+    engine = create_engine(settings)
+    app.state.engine = engine
+    app.state.sessionmaker = make_sessionmaker(engine)
     app.state.readiness_checks = list(
         readiness_checks
         if readiness_checks is not None
-        else [PostgresCheck(settings.database_dsn()), RedisCheck(settings.redis_dsn())]
+        else [
+            PostgresCheck(engine),
+            # Migrations never run on startup (instances would race); /ready reports a stale schema.
+            SchemaCheck(engine, expected=head_revision()),
+            RedisCheck(settings.redis_dsn()),
+        ]
     )
     app.openapi = lambda: document_limits(problem_aware_openapi(app), settings)
     register_error_handlers(app)

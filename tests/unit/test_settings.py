@@ -285,3 +285,35 @@ def test_the_admin_token_is_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert settings.admin_token_secret().get_secret_value() == expected
     assert expected not in repr(settings)
+
+
+# --- rate limiting (issue #42, ADR 0023) -------------------------------------------------
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_rate_limit_defaults_to_60_requests_a_minute() -> None:
+    settings = Settings()
+
+    assert (settings.rate_limit_requests, settings.rate_limit_window_s) == (60, 60)
+    assert settings.redis_timeout_s == 0.25
+
+
+@pytest.mark.usefixtures("minimal_env")
+@pytest.mark.parametrize(
+    ("variable", "value"),
+    [
+        ("LEXIS_RATE_LIMIT_REQUESTS", "0"),
+        ("LEXIS_RATE_LIMIT_REQUESTS", "100001"),
+        ("LEXIS_RATE_LIMIT_WINDOW_S", "0"),
+        ("LEXIS_RATE_LIMIT_WINDOW_S", "86401"),
+        ("LEXIS_REDIS_TIMEOUT_S", "0"),
+        ("LEXIS_REDIS_TIMEOUT_S", "11"),
+    ],
+)
+def test_rate_limit_settings_are_bounded(
+    monkeypatch: pytest.MonkeyPatch, variable: str, value: str
+) -> None:
+    monkeypatch.setenv(variable, value)
+
+    with pytest.raises(ValidationError, match=variable.removeprefix("LEXIS_").lower()):
+        Settings()

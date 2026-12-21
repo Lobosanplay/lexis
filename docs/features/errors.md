@@ -96,6 +96,12 @@ used to probe keys. See [authentication](authentication.md).
 413. The request body is larger than `LEXIS_MAX_BODY_BYTES`. Rejected before the body is parsed
 (see [input limits](input-limits.md)).
 
+### RATE_LIMITED
+
+429. The API key is over its rate limit. `Retry-After` says how many seconds to wait; the
+`RateLimit` and `RateLimit-Policy` headers show the quota (see [rate limiting](rate-limiting.md)).
+Requests rejected this way don't count, so waiting `Retry-After` is always enough.
+
 ### HTTP_ERROR
 
 Any other HTTP error status without a dedicated code yet. Check `status` and `title`.

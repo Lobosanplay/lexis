@@ -75,6 +75,9 @@ class Settings(BaseSettings):
     redis_port: int = Field(default=6379, ge=1, le=65535)
     redis_password: SecretStr | None = None
     redis_url: SecretStr | None = None
+    # Connect and command timeout. Short: if Redis hangs, requests go on without a rate limit
+    # instead of waiting (fail open, ADR 0023).
+    redis_timeout_s: float = Field(default=0.25, gt=0, le=10)
 
     # Key for HMAC-hashing API key secrets (ADR 0020). Required (validator below): without it no
     # key can be issued or checked. Changing it invalidates every issued key. Typed optional
@@ -84,6 +87,10 @@ class Settings(BaseSettings):
     admin_token: SecretStr | None = Field(default=None, min_length=32)
     # `last_used_at` is written at most once per interval per key, not on every request (ADR 0021).
     api_key_last_used_interval_s: int = Field(default=300, ge=1, le=86_400)
+
+    # Requests per key per sliding window (ADR 0023). A key's own `rate_limit` overrides it.
+    rate_limit_requests: int = Field(default=60, ge=1, le=100_000)
+    rate_limit_window_s: int = Field(default=60, ge=1, le=86_400)
 
     @model_validator(mode="after")
     def _require_credentials(self) -> Self:

@@ -33,6 +33,7 @@ class ErrorCode(StrEnum):
     NOT_FOUND = "NOT_FOUND"
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
+    RATE_LIMITED = "RATE_LIMITED"
     HTTP_ERROR = "HTTP_ERROR"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
@@ -78,6 +79,10 @@ class LexisError(Exception):
         super().__init__(detail)
         self.detail = detail
 
+    def response_headers(self) -> Mapping[str, str]:
+        """Headers for this occurrence; the class's fixed `headers` unless overridden."""
+        return self.headers
+
 
 # One message for every authentication failure, so clients can't tell a revoked key from an
 # unknown one (ADR 0021). The reason is logged server-side instead.
@@ -94,6 +99,19 @@ class UnauthorizedError(LexisError):
 
     def __init__(self, detail: str = UNAUTHORIZED_DETAIL) -> None:
         super().__init__(detail)
+
+
+class RateLimitedError(LexisError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = ErrorCode.RATE_LIMITED
+    title = "Too Many Requests"
+
+    def __init__(self, detail: str, headers: Mapping[str, str]) -> None:
+        super().__init__(detail)
+        self._headers = headers  # Retry-After and RateLimit: they differ per occurrence
+
+    def response_headers(self) -> Mapping[str, str]:
+        return self._headers
 
 
 class NotFoundError(LexisError):
@@ -173,7 +191,7 @@ async def _lexis_error(request: Request, exc: Exception) -> JSONResponse:
         code=exc.code,
         title=exc.title,
         detail=exc.detail,
-        headers=dict(exc.headers),
+        headers=dict(exc.response_headers()),
     )
 
 
@@ -307,6 +325,45 @@ AUTH_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
         "No valid API key",
         _problem_example(status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, UNAUTHORIZED_DETAIL),
     ),
+}
+
+
+def _header_doc(description: str, example: str | int) -> dict[str, Any]:
+    schema = {"type": "integer"} if isinstance(example, int) else {"type": "string"}
+    return {"description": description, "schema": schema, "example": example}
+
+
+# Headers on every rate-limited response, success or 429 (ADR 0023).
+RATE_LIMIT_HEADERS: dict[str, dict[str, Any]] = {
+    "RateLimit-Policy": _header_doc(
+        "The quota policy: `q` requests per `w` seconds (draft-ietf-httpapi-ratelimit-headers)",
+        '"default";q=60;w=60',
+    ),
+    "RateLimit": _header_doc(
+        "Now: `a` requests available; `w` the window, or on a 429 the seconds to wait",
+        '"default";a=0;w=12',
+    ),
+}
+
+_RATE_LIMITED_EXAMPLE_DETAIL = "Rate limit exceeded: 60 requests per 60 s. Retry after 12 s."
+
+# Routers whose requests count against a key's rate limit (/v1, ADR 0023).
+RATE_LIMIT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        **_problem_response_doc(
+            "Over the key's rate limit; retry after `Retry-After` seconds",
+            "Rate limit exceeded",
+            _problem_example(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                ErrorCode.RATE_LIMITED,
+                _RATE_LIMITED_EXAMPLE_DETAIL,
+            ),
+        ),
+        "headers": {
+            "Retry-After": _header_doc("Seconds to wait before retrying (at least 1)", 12),
+            **RATE_LIMIT_HEADERS,
+        },
+    },
 }
 
 

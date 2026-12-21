@@ -9,9 +9,11 @@ from lexis.db.repository import Repository
 
 
 class ApiKeyRepository(Repository):
-    async def add(self, *, public_id: str, name: str, secret_hash: bytes) -> ApiKey:
+    async def add(
+        self, *, public_id: str, name: str, secret_hash: bytes, rate_limit: int | None = None
+    ) -> ApiKey:
         """Store a key's hash (never its secret). Raises IntegrityError on a public_id clash."""
-        key = ApiKey(public_id=public_id, name=name, secret_hash=secret_hash)
+        key = ApiKey(public_id=public_id, name=name, secret_hash=secret_hash, rate_limit=rate_limit)
         self.session.add(key)
         await self.session.flush()
         return key

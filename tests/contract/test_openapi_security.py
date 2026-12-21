@@ -13,6 +13,7 @@ from lexis.api import admin_keys, v1
 from lexis.api.contract import contract_schema
 from lexis.auth.admin import require_admin
 from lexis.auth.dependencies import get_principal
+from lexis.ratelimit.dependencies import enforce_rate_limit
 
 Schema = dict[str, Any]
 
@@ -91,3 +92,19 @@ def test_the_admin_router_itself_requires_the_token() -> None:
         d.dependency for d in admin_keys.router.dependencies if isinstance(d, params.Depends)
     ]
     assert require_admin in dependencies
+
+
+# --- rate limiting (issue #42, ADR 0023) -------------------------------------------------
+
+
+def test_the_v1_router_itself_enforces_the_rate_limit() -> None:
+    dependencies = [d.dependency for d in v1.router.dependencies if isinstance(d, params.Depends)]
+    assert enforce_rate_limit in dependencies
+
+
+def test_every_v1_operation_documents_429_and_its_headers(schema: Schema) -> None:
+    for path, method, operation in _operations(schema, "/v1/"):
+        where = f"{method.upper()} {path}"
+        assert "429" in operation["responses"], f"{where}: 429 not documented"
+        headers = operation["responses"]["429"]["headers"]
+        assert {"Retry-After", "RateLimit", "RateLimit-Policy"} <= set(headers), where

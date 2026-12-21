@@ -107,3 +107,24 @@ def test_importing_main_has_no_side_effects(tmp_path: Path) -> None:
     )
 
     assert json.loads(result.stdout) is False
+
+
+async def test_the_rate_limiter_uses_the_apps_redis_closed_on_shutdown(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    redis = app.state.redis
+    assert app.state.rate_limiter.redis is redis
+    # A short timeout: a hanging Redis must not stall requests (fail open, ADR 0023).
+    assert redis.connection_pool.connection_kwargs["socket_timeout"] == 0.25
+    # And no retries: redis-py's default (3, with backoff) adds seconds per request.
+    assert redis.connection_pool.connection_kwargs["retry"].get_retries() == 0
+    closed: list[bool] = []
+
+    async def aclose() -> None:
+        closed.append(True)
+
+    monkeypatch.setattr(redis, "aclose", aclose)
+    async with LifespanManager(app):
+        assert not closed
+
+    assert closed == [True]

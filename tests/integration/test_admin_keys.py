@@ -47,7 +47,16 @@ async def test_create_returns_the_key_once_and_it_works(
 
     assert created.status_code == 201
     body = created.json()
-    assert set(body) == {"id", "name", "created_at", "last_used_at", "revoked_at", "key"}
+    assert set(body) == {
+        "id",
+        "name",
+        "created_at",
+        "last_used_at",
+        "revoked_at",
+        "rate_limit",
+        "key",
+    }
+    assert body["rate_limit"] is None  # the default from settings applies
     assert body["name"] == "playground"  # trimmed
     assert body["key"].startswith(f"lx_{body['id']}_")
     assert (body["last_used_at"], body["revoked_at"]) == (None, None)
@@ -72,7 +81,16 @@ async def test_only_the_hash_is_stored(
 
 @pytest.mark.parametrize(
     "payload",
-    [{}, {"name": ""}, {"name": "   "}, {"name": "x" * 101}, {"name": "ok", "extra": 1}],
+    [
+        {},
+        {"name": ""},
+        {"name": "   "},
+        {"name": "x" * 101},
+        {"name": "ok", "extra": 1},
+        {"name": "ok", "rate_limit": 0},
+        {"name": "ok", "rate_limit": 100_001},
+        {"name": "ok", "rate_limit": 1.5},
+    ],
 )
 async def test_invalid_names_are_rejected(
     client: AsyncClient, admin: dict[str, str], payload: dict[str, Any]
@@ -94,7 +112,7 @@ async def test_the_list_never_contains_secrets_or_hashes(
 
     assert listed.status_code == 200
     [item] = listed.json()["items"]
-    assert set(item) == {"id", "name", "created_at", "last_used_at", "revoked_at"}
+    assert set(item) == {"id", "name", "created_at", "last_used_at", "revoked_at", "rate_limit"}
     assert plaintext.split("_")[2] not in listed.text
 
 
@@ -250,3 +268,20 @@ async def test_every_admin_action_is_logged_without_secrets(
     assert body["key"] not in output
     assert body["key"].split("_")[2] not in output
     assert admin["Authorization"].removeprefix("Bearer ") not in output
+
+
+# --- per-key rate limit (issue #42, ADR 0023) ---------------------------------------------
+
+
+async def test_a_key_can_be_created_with_its_own_rate_limit(
+    client: AsyncClient, admin: dict[str, str]
+) -> None:
+    created = (
+        await client.post(
+            "/admin/keys", json={"name": "batch-job", "rate_limit": 600}, headers=admin
+        )
+    ).json()
+
+    assert created["rate_limit"] == 600
+    [listed] = (await client.get("/admin/keys", headers=admin)).json()["items"]
+    assert listed["rate_limit"] == 600

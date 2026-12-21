@@ -85,7 +85,7 @@ used to probe keys. See [authentication](authentication.md).
 
 ### NOT_FOUND
 
-404. No route matches the path, or a named resource doesn't exist.
+404. No route matches the path, or a named resource doesn't exist (e.g. revoking an unknown key id).
 
 ### METHOD_NOT_ALLOWED
 

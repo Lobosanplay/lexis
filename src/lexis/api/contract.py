@@ -41,6 +41,7 @@ def contract_settings() -> Settings:
         postgres_password=placeholder,
         redis_password=placeholder,
         api_key_pepper=SecretStr("contract-only-pepper-xxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("contract-only-admin-xxxxxxxxxxxxxxxxx"),
     )
 
 

@@ -249,10 +249,570 @@
           }
         ]
       }
+    },
+    "/admin/keys": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Create an API key",
+        "description": "Issue a new API key. The response is the only place the full key ever appears.\n\nOnly its HMAC is stored. The response carries `Cache-Control: no-store`.",
+        "operationId": "create_key",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKeyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new key. `key` is never shown again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedKey"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "A new key",
+                    "value": {
+                      "id": "3hQ8kZp1VbT9wXcR",
+                      "name": "playground",
+                      "created_at": "2026-12-21T10:15:00Z",
+                      "key": "lx_3hQ8kZp1VbT9wXcR_<secret>"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong admin token (all answered alike)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "No valid admin token",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "detail": "The admin token is required: send `Authorization: Bearer <token>`.",
+                      "code": "UNAUTHORIZED",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than LEXIS_MAX_BODY_BYTES",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Body over the size limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#payload_too_large",
+                      "title": "Content Too Large",
+                      "status": 413,
+                      "detail": "The request body exceeds the limit of 2097152 bytes.",
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; `errors` lists each problem's location",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "validation_error": {
+                    "summary": "A text over the character limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#validation_error",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "The request is invalid. See `errors` for each problem.",
+                      "code": "VALIDATION_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b",
+                      "errors": [
+                        {
+                          "loc": [
+                            "body",
+                            "texts",
+                            1
+                          ],
+                          "msg": "String should have at most 10000 characters",
+                          "type": "string_too_long"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "List API keys",
+        "description": "Keys newest first, including revoked ones. Never returns secrets or hashes.",
+        "operationId": "list_keys",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz]{16}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` from the previous page",
+              "title": "Cursor"
+            },
+            "description": "`next_cursor` from the previous page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of keys, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyPage"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "One page",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "3hQ8kZp1VbT9wXcR",
+                          "name": "playground",
+                          "created_at": "2026-12-21T10:15:00Z",
+                          "last_used_at": "2026-12-21T16:42:09Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong admin token (all answered alike)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "No valid admin token",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "detail": "The admin token is required: send `Authorization: Bearer <token>`.",
+                      "code": "UNAUTHORIZED",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than LEXIS_MAX_BODY_BYTES",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Body over the size limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#payload_too_large",
+                      "title": "Content Too Large",
+                      "status": 413,
+                      "detail": "The request body exceeds the limit of 2097152 bytes.",
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; `errors` lists each problem's location",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "validation_error": {
+                    "summary": "A text over the character limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#validation_error",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "The request is invalid. See `errors` for each problem.",
+                      "code": "VALIDATION_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b",
+                      "errors": [
+                        {
+                          "loc": [
+                            "body",
+                            "texts",
+                            1
+                          ],
+                          "msg": "String should have at most 10000 characters",
+                          "type": "string_too_long"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/keys/{key_id}/revoke": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Revoke an API key",
+        "description": "Revoke a key: it stops working on the next request. Revoking again changes nothing.\n\nKeys are never deleted, so their usage history stays intact.",
+        "operationId": "revoke_key",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz]{16}$",
+              "description": "The key's public id",
+              "examples": [
+                "3hQ8kZp1VbT9wXcR"
+              ],
+              "title": "Key Id"
+            },
+            "description": "The key's public id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key, now revoked (or already revoked: idempotent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminKey"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "Revoked",
+                    "value": {
+                      "id": "3hQ8kZp1VbT9wXcR",
+                      "name": "playground",
+                      "created_at": "2026-12-21T10:15:00Z",
+                      "last_used_at": "2026-12-21T16:42:09Z",
+                      "revoked_at": "2026-12-21T17:00:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong admin token (all answered alike)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "No valid admin token",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "detail": "The admin token is required: send `Authorization: Bearer <token>`.",
+                      "code": "UNAUTHORIZED",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body larger than LEXIS_MAX_BODY_BYTES",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Body over the size limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#payload_too_large",
+                      "title": "Content Too Large",
+                      "status": 413,
+                      "detail": "The request body exceeds the limit of 2097152 bytes.",
+                      "code": "PAYLOAD_TOO_LARGE",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation error; `errors` lists each problem's location",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "validation_error": {
+                    "summary": "A text over the character limit",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#validation_error",
+                      "title": "Unprocessable Content",
+                      "status": 422,
+                      "detail": "The request is invalid. See `errors` for each problem.",
+                      "code": "VALIDATION_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b",
+                      "errors": [
+                        {
+                          "loc": [
+                            "body",
+                            "texts",
+                            1
+                          ],
+                          "msg": "String should have at most 10000 characters",
+                          "type": "string_too_long"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No key with this id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Unknown key id",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#not_found",
+                      "title": "Not Found",
+                      "status": 404,
+                      "detail": "No API key with this id.",
+                      "code": "NOT_FOUND",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AdminKey": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Public id (the part after `lx_`)"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Updated at most every 5 minutes"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "title": "AdminKey",
+        "description": "A key as operators see it. Never the secret or its hash.\n\nNullable fields default to None: FastAPI drops nulls from the OpenAPI document (examples\nincluded), so a *required* nullable field could never be shown as null in an example.\nResponses always include them."
+      },
       "CheckStatus": {
         "properties": {
           "status": {
@@ -285,6 +845,82 @@
           "latency_ms"
         ],
         "title": "CheckStatus"
+      },
+      "CreateKeyRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "A label for the key, e.g. who or what uses it",
+            "examples": [
+              "playground"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateKeyRequest"
+      },
+      "CreatedKey": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Public id (the part after `lx_`)"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Updated at most every 5 minutes"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The full API key. Shown only in this response: store it now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "key"
+        ],
+        "title": "CreatedKey"
       },
       "ErrorCode": {
         "type": "string",
@@ -358,6 +994,34 @@
           "uptime_s"
         ],
         "title": "HealthResponse"
+      },
+      "KeyPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminKey"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass as `cursor` for the next page; null on the last page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "KeyPage"
       },
       "MeResponse": {
         "properties": {
@@ -490,6 +1154,11 @@
         "description": "A Lexis API key: `Authorization: Bearer lx_...`.",
         "scheme": "bearer",
         "bearerFormat": "lx_<public id>_<secret>"
+      },
+      "AdminToken": {
+        "type": "http",
+        "description": "The operator token from `LEXIS_ADMIN_TOKEN`: `Authorization: Bearer <token>`.",
+        "scheme": "bearer"
       }
     }
   },
@@ -501,6 +1170,10 @@
     {
       "name": "account",
       "description": "The calling API key. Every /v1 request needs `Authorization: Bearer lx_...`."
+    },
+    {
+      "name": "admin",
+      "description": "Operator endpoints to manage API keys. Need `LEXIS_ADMIN_TOKEN` as a Bearer token; client API keys are rejected."
     }
   ],
   "externalDocs": {

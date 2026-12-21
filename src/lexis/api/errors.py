@@ -82,6 +82,7 @@ class LexisError(Exception):
 # One message for every authentication failure, so clients can't tell a revoked key from an
 # unknown one (ADR 0021). The reason is logged server-side instead.
 UNAUTHORIZED_DETAIL = "A valid API key is required: send `Authorization: Bearer lx_...`."
+ADMIN_UNAUTHORIZED_DETAIL = "The admin token is required: send `Authorization: Bearer <token>`."
 
 
 class UnauthorizedError(LexisError):
@@ -91,8 +92,14 @@ class UnauthorizedError(LexisError):
     # RFC 9110: a 401 must say which scheme to use.
     headers: ClassVar[Mapping[str, str]] = {"WWW-Authenticate": "Bearer"}
 
-    def __init__(self) -> None:
-        super().__init__(UNAUTHORIZED_DETAIL)
+    def __init__(self, detail: str = UNAUTHORIZED_DETAIL) -> None:
+        super().__init__(detail)
+
+
+class NotFoundError(LexisError):
+    status_code = status.HTTP_404_NOT_FOUND
+    code = ErrorCode.NOT_FOUND
+    title = "Not Found"
 
 
 def _type_uri(code: ErrorCode) -> str:
@@ -264,6 +271,34 @@ INPUT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
         ),
     ),
 }
+
+_NOT_FOUND_KEY_DETAIL = "No API key with this id."
+
+
+# Admin routes that address one key by id (ADR 0022).
+KEY_NOT_FOUND_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_404_NOT_FOUND: _problem_response_doc(
+        "No key with this id",
+        "Unknown key id",
+        _problem_example(status.HTTP_404_NOT_FOUND, ErrorCode.NOT_FOUND, _NOT_FOUND_KEY_DETAIL),
+    ),
+}
+
+# Routers that require the admin token (/admin, ADR 0022).
+ADMIN_AUTH_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_401_UNAUTHORIZED: _problem_response_doc(
+        "Missing or wrong admin token (all answered alike)",
+        "No valid admin token",
+        _problem_example(
+            status.HTTP_401_UNAUTHORIZED, ErrorCode.UNAUTHORIZED, ADMIN_UNAUTHORIZED_DETAIL
+        ),
+    ),
+}
+
+
+def key_not_found() -> NotFoundError:
+    return NotFoundError(_NOT_FOUND_KEY_DETAIL)
+
 
 # Routers that require an API key (/v1, ADR 0021).
 AUTH_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {

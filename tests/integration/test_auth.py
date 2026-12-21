@@ -1,9 +1,7 @@
 """API key authentication on /v1 and GET /v1/me, against real Postgres (issue #40, ADR 0021)."""
 
 import io
-import json
-import logging
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,14 +13,12 @@ from pydantic import BaseModel
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from conftest import log_lines
 from lexis.auth.dependencies import PrincipalDep, get_principal
 from lexis.auth.keys import NewKey, generate_key, hash_secret
 from lexis.auth.models import ApiKey
 from lexis.auth.repository import ApiKeyRepository
-from lexis.core.logging import configure_logging
 from lexis.core.settings import Settings
-from lexis.db.session import get_session
-from lexis.main import create_app
 
 # --- fixtures ---------------------------------------------------------------------------
 
@@ -32,28 +28,8 @@ class _Echo(BaseModel):
 
 
 @pytest.fixture
-def log_stream() -> Iterator[io.StringIO]:
-    stream = io.StringIO()
-    yield stream
-    logging.getLogger().handlers.clear()  # don't leak the test stream into other tests
-
-
-def _log_lines(stream: io.StringIO) -> list[dict[str, Any]]:  # JSON log lines are untyped
-    return [json.loads(line) for line in stream.getvalue().splitlines() if line.strip()]
-
-
-@pytest.fixture
-def app(settings: Settings, db_session: AsyncSession, log_stream: io.StringIO) -> FastAPI:
-    # DEBUG: "the key is never logged" must hold at every level, not just the default one.
-    json_settings = settings.model_copy(update={"log_format": "json", "log_level": "DEBUG"})
-    app = create_app(json_settings, readiness_checks=[])
-    configure_logging(json_settings, stream=log_stream)  # the real pipeline, captured
-
-    async def test_session() -> AsyncIterator[AsyncSession]:
-        yield db_session  # every request joins the test transaction (rolled back after)
-
-    app.dependency_overrides[get_session] = test_session
-
+def app(db_app: FastAPI) -> FastAPI:
+    app = db_app
     # A test-only router protected like /v1, with a body, to check that auth comes first.
     protected = APIRouter(dependencies=[Depends(get_principal)])  # full paths, no prefix
 
@@ -215,7 +191,7 @@ async def test_rejections_are_logged_with_a_reason_but_never_the_key(
     for headers in cases.values():
         await client.get("/v1/me", headers=headers)
 
-    lines = _log_lines(log_stream)
+    lines = log_lines(log_stream)
     reasons = [e["reason"] for e in lines if e["event"] == "authentication_failed"]
     assert sorted(set(reasons)) == ["malformed", "missing", "revoked", "unknown", "wrong_secret"]
     for headers in cases.values():
@@ -360,7 +336,7 @@ async def test_the_key_id_is_on_the_access_log_line(
 
     await client.get("/v1/me", headers=_bearer(key))
 
-    [access] = [e for e in _log_lines(log_stream) if e.get("route") == "/v1/me"]
+    [access] = [e for e in log_lines(log_stream) if e.get("route") == "/v1/me"]
     assert access["logger"] == "lexis.access"
     assert access["api_key_id"] == key.public_id
     assert key.secret.get_secret_value() not in log_stream.getvalue()

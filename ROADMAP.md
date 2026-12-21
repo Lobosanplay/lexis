@@ -33,7 +33,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] Alembic migrations; schema: `api_keys`, `usage_events` (ADR 0019)
 - [x] API keys: prefix + secret + checksum, stored as HMAC-SHA256 with a pepper (ADR 0020)
 - [x] Auth dependency: `Authorization: Bearer lx_…` → key principal, `GET /v1/me` (ADR 0021)
-- [ ] Admin endpoints: create / list / revoke keys (admin token)
+- [x] Admin endpoints: create / list / revoke keys (admin token, ADR 0022)
 - [ ] Rate limiting per key in Redis (sliding window) with `429` + `Retry-After`
 - [ ] Monthly quotas per key + usage recording
 - [ ] Integration tests with real Postgres/Redis (testcontainers or compose)

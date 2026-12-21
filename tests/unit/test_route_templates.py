@@ -38,6 +38,7 @@ async def client_and_schema(
         postgres_password=SecretStr("x"),
         redis_password=SecretStr("x"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
         log_format="json",
         # Probes log at DEBUG when they succeed.
         log_level="DEBUG",

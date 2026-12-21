@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lexis import __version__
-from lexis.api import probes, v1
+from lexis.api import admin_keys, probes, v1
 from lexis.api.access_log import AccessLogMiddleware
 from lexis.api.body_limit import BodySizeLimitMiddleware
 from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, register_error_handlers
@@ -92,4 +92,5 @@ def create_app(
     app.add_middleware(RequestIDMiddleware)
     app.include_router(probes.router)
     app.include_router(v1.router)
+    app.include_router(admin_keys.router)
     return app

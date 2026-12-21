@@ -130,6 +130,9 @@ create releases or change repo settings unless the owner explicitly asks for tha
   never add a public route under `/v1`. Endpoints that need the caller take `principal: PrincipalDep`.
   Routes declare full paths (`/v1/...`) and routers have **no `prefix`**, or access logs lose the
   template (bug 0005).
+- **Admin routes** (ADR 0022): under `/admin`, on the admin router (`require_admin`), never under `/v1`.
+  Never return or log a secret; issue and revoke keys through the API (runbook
+  `docs/runbooks/issue-and-revoke-api-keys.md`), not by editing the database.
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow

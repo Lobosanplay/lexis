@@ -48,6 +48,9 @@ and it fails under the default mode.
 - Code that opens its *own* connection (not the test session) sees nothing of the test transaction.
 - Testing isolation with one test proves nothing: you need two that would collide.
 - Assuming a random-order plugin is installed: Lexis has none, so order is checked explicitly.
+- Expecting time to pass inside a test: Postgres's `now()` is the transaction's start time, and the whole
+  test is one transaction, so every `now()` returns the same value. Set timestamps explicitly when a test
+  depends on them (#41, revoking twice).
 
 ## Interview check
 

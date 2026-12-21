@@ -18,6 +18,7 @@ def minimal_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "pg-secret-value")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "redis-secret-value")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "pepper-secret-value-xxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "admin-secret-value-xxxxxxxxxxxxxxxxx")
 
 
 @pytest.mark.usefixtures("minimal_env")
@@ -35,6 +36,7 @@ def test_env_file_is_read(isolated_env: Path) -> None:
     (isolated_env / ".env").write_text(
         "LEXIS_POSTGRES_PASSWORD=from-file\nLEXIS_REDIS_PASSWORD=from-file\n"
         "LEXIS_API_KEY_PEPPER=from-file-ffffffffffffffffffffffff\n"
+        "LEXIS_ADMIN_TOKEN=from-file-admin-ffffffffffffffffffff\n"
         "LEXIS_POSTGRES_PORT=5433\n"
     )
 
@@ -49,6 +51,7 @@ def test_real_environment_variable_beats_env_file(
     (isolated_env / ".env").write_text(
         "LEXIS_POSTGRES_PASSWORD=x\nLEXIS_REDIS_PASSWORD=x\n"
         "LEXIS_API_KEY_PEPPER=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+        "LEXIS_ADMIN_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
         "LEXIS_POSTGRES_PORT=5433\n"
     )
     monkeypatch.setenv("LEXIS_POSTGRES_PORT", "6000")
@@ -61,6 +64,7 @@ def test_missing_postgres_credentials_fail_fast_with_a_clear_message(
 ) -> None:
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "x")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="LEXIS_POSTGRES_PASSWORD or LEXIS_DATABASE_URL"):
         Settings()
@@ -71,6 +75,7 @@ def test_missing_redis_credentials_fail_fast_with_a_clear_message(
 ) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "x")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="LEXIS_REDIS_PASSWORD or LEXIS_REDIS_URL"):
         Settings()
@@ -107,6 +112,7 @@ def test_database_url_is_built_from_parts_with_password_url_encoded(
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "p@ss:/word")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "r@d:s")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     settings = Settings()
 
@@ -123,6 +129,7 @@ def test_full_urls_override_parts_and_make_part_passwords_optional(
     monkeypatch.setenv("LEXIS_DATABASE_URL", "postgresql://u:p@db.internal:5432/prod")
     monkeypatch.setenv("LEXIS_REDIS_URL", "rediss://:p@cache.internal:6380/0")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     settings = Settings()
 
@@ -137,6 +144,7 @@ def test_full_urls_override_parts_and_make_part_passwords_optional(
         "LEXIS_REDIS_PASSWORD",
         "LEXIS_DATABASE_URL",
         "LEXIS_API_KEY_PEPPER",
+        "LEXIS_ADMIN_TOKEN",
     ],
 )
 def test_production_rejects_placeholder_secrets(
@@ -146,6 +154,7 @@ def test_production_rejects_placeholder_secrets(
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "a-real-strong-value")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "another-real-value")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "a-real-pepper-from-fly-secrets-rrrrrrrrrr")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "a-real-admin-token-from-fly-rrrrrrrrrrrr")
     monkeypatch.setenv(variable, "change-me-local-only-xxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="placeholder"):
@@ -157,6 +166,7 @@ def test_production_accepts_real_secrets(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("LEXIS_DATABASE_URL", "postgresql://u:strong@db.internal:5432/prod")
     monkeypatch.setenv("LEXIS_REDIS_URL", "rediss://:strong@cache.internal:6380/0")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "a-real-pepper-from-fly-secrets-rrrrrrrrrr")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "a-real-admin-token-from-fly-rrrrrrrrrrrr")
 
     assert Settings().env is Environment.PRODUCTION
 
@@ -165,6 +175,7 @@ def test_development_allows_placeholder_secrets(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "change-me-local-only")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "change-me-local-only")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "change-me-local-only-xxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "change-me-local-only-xxxxxxxxxxxxxxxx")
 
     assert Settings().env is Environment.DEVELOPMENT
 
@@ -223,6 +234,7 @@ def test_validation_errors_never_contain_secret_values(
     # A failed start is logged; the log must not carry the credentials that were set.
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "real-postgres-password")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "real-redis-password")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
     for name, value in broken.items():
         monkeypatch.setenv(name, value)
 
@@ -243,3 +255,33 @@ def test_last_used_interval_defaults_to_five_minutes_and_is_bounded(
     monkeypatch.setenv("LEXIS_API_KEY_LAST_USED_INTERVAL_S", "0")
     with pytest.raises(ValidationError, match="api_key_last_used_interval_s"):
         Settings()
+
+
+# --- admin token (issue #41, ADR 0022) ----------------------------------------------------
+
+
+def test_the_admin_token_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "x")
+    monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "x")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+
+    with pytest.raises(ValidationError, match="set LEXIS_ADMIN_TOKEN"):
+        Settings()
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_a_short_admin_token_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "x" * 31)
+
+    with pytest.raises(ValidationError, match="admin_token"):
+        Settings()
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_the_admin_token_is_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
+    expected = "a-very-secret-admin-token-aaaaaaaaaaa"
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", expected)
+    settings = Settings()
+
+    assert settings.admin_token_secret().get_secret_value() == expected
+    assert expected not in repr(settings)

@@ -80,6 +80,8 @@ class Settings(BaseSettings):
     # key can be issued or checked. Changing it invalidates every issued key. Typed optional
     # like the passwords so `Settings()` type-checks; read it through `api_key_pepper_secret()`.
     api_key_pepper: SecretStr | None = Field(default=None, min_length=32)
+    # Bearer token for /admin (ADR 0022). Required like the pepper; read: `admin_token_secret()`.
+    admin_token: SecretStr | None = Field(default=None, min_length=32)
     # `last_used_at` is written at most once per interval per key, not on every request (ADR 0021).
     api_key_last_used_interval_s: int = Field(default=300, ge=1, le=86_400)
 
@@ -92,6 +94,8 @@ class Settings(BaseSettings):
             missing.append("set LEXIS_REDIS_PASSWORD or LEXIS_REDIS_URL")
         if self.api_key_pepper is None:
             missing.append("set LEXIS_API_KEY_PEPPER (at least 32 characters)")
+        if self.admin_token is None:
+            missing.append("set LEXIS_ADMIN_TOKEN (at least 32 characters)")
         if missing:
             raise ValueError("; ".join(missing))
         return self
@@ -117,6 +121,7 @@ class Settings(BaseSettings):
             "LEXIS_REDIS_PASSWORD": self.redis_password,
             "LEXIS_REDIS_URL": self.redis_url,
             "LEXIS_API_KEY_PEPPER": self.api_key_pepper,
+            "LEXIS_ADMIN_TOKEN": self.admin_token,
         }
         offenders = [
             name
@@ -143,6 +148,10 @@ class Settings(BaseSettings):
     def api_key_pepper_secret(self) -> SecretStr:
         """The pepper for API key hashes (guaranteed present after validation)."""
         return SecretStr(_secret(self.api_key_pepper))
+
+    def admin_token_secret(self) -> SecretStr:
+        """The admin bearer token (guaranteed present after validation)."""
+        return SecretStr(_secret(self.admin_token))
 
     def redis_dsn(self) -> SecretStr:
         """Connection URL for Redis (database 0)."""

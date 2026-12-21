@@ -38,6 +38,7 @@ def _settings(ready_timeout_s: float = 2.0) -> Settings:
         postgres_password=SecretStr("pw"),
         redis_password=SecretStr("pw"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
         ready_timeout_s=ready_timeout_s,
     )
 

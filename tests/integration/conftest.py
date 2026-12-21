@@ -6,19 +6,27 @@ the migrated `lexis_test` database so tests never touch development data (ADR 00
 """
 
 import asyncio
-from collections.abc import AsyncIterator
+import io
+import json
+import logging
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
 from db_test_model import TestBase
+from fastapi import FastAPI
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from lexis.core.logging import configure_logging
 from lexis.core.settings import Settings
 from lexis.db import migrate
 from lexis.db.engine import async_database_url
+from lexis.db.session import get_session
+from lexis.main import create_app
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -97,3 +105,34 @@ async def db_session(test_database_url: URL) -> AsyncIterator[AsyncSession]:
             await session.close()
             await transaction.rollback()
     await engine.dispose()
+
+
+# --- an app on the test database, with its JSON logs captured (issues #40, #41) ------------
+
+
+@pytest.fixture
+def log_stream() -> Iterator[io.StringIO]:
+    stream = io.StringIO()
+    yield stream
+    logging.getLogger().handlers.clear()  # don't leak the test stream into other tests
+
+
+def log_lines(stream: io.StringIO) -> list[dict[str, Any]]:  # JSON log lines are untyped
+    return [json.loads(line) for line in stream.getvalue().splitlines() if line.strip()]
+
+
+@pytest.fixture
+def db_app(settings: Settings, db_session: AsyncSession, log_stream: io.StringIO) -> FastAPI:
+    """The real app, its requests joined to `db_session`'s transaction, logging JSON at DEBUG.
+
+    DEBUG: "a secret is never logged" must hold at every level, not just the default one.
+    """
+    json_settings = settings.model_copy(update={"log_format": "json", "log_level": "DEBUG"})
+    app = create_app(json_settings, readiness_checks=[])
+    configure_logging(json_settings, stream=log_stream)  # the real pipeline, captured
+
+    async def test_session() -> AsyncIterator[AsyncSession]:
+        yield db_session  # every request joins the test transaction (rolled back after)
+
+    app.dependency_overrides[get_session] = test_session
+    return app

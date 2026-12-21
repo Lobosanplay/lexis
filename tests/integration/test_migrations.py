@@ -92,6 +92,7 @@ def test_cli_upgrades_and_reports_the_current_revision(
     monkeypatch.setenv("LEXIS_DATABASE_URL", scratch_url.render_as_string(hide_password=False))
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "unused")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     assert migrate.main(["upgrade"]) == 0
     assert "Running upgrade  -> 0001" in capsys.readouterr().err  # operators see what ran

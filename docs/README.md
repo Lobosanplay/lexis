@@ -39,6 +39,7 @@ Each folder has a `0000-template.md` to copy.
 - [0019: Schema migrations: Alembic inside the package, applied explicitly, checked by `/ready`](adr/0019-schema-migrations.md)
 - [0020: API key format (prefix, public id, secret, checksum) and HMAC-SHA256 hashing with a pepper](adr/0020-api-key-format-and-hashing.md)
 - [0021: Request authentication: a Bearer API key dependency on the `/v1` router](adr/0021-request-authentication.md)
+- [0022: Admin API for keys: a shared admin token, unversioned `/admin` routes, keyset pagination](adr/0022-admin-api-for-keys.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -55,6 +56,7 @@ Each folder has a `0000-template.md` to copy.
 - [Structured logging and request correlation](features/logging.md)
 - [Input limits](features/input-limits.md)
 - [API key authentication and `GET /v1/me`](features/authentication.md)
+- [API key management (admin endpoints)](features/key-management.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -81,6 +83,7 @@ Each folder has a `0000-template.md` to copy.
 - [Schema migrations, drift, and changing a live database](concepts/schema-migrations.md)
 - [Hashing passwords vs tokens, peppers, checksums and timing attacks](concepts/token-hashing-peppers-and-timing-attacks.md)
 - [Authentication, bearer tokens and secure-by-default routing](concepts/authentication-and-bearer-tokens.md)
+- [Keyset pagination and idempotent operations](concepts/pagination-and-idempotency.md)
 
 ### Models
 _None yet._
@@ -93,9 +96,10 @@ _None yet._
 - [Change the public API safely](runbooks/change-the-public-api.md)
 - [Build and run the API image](runbooks/build-and-run-the-image.md)
 - [Create, review, apply and roll back a database migration](runbooks/database-migrations.md)
+- [Issue, list and revoke API keys](runbooks/issue-and-revoke-api-keys.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
 - [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)
-- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication)
+- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints)

@@ -38,6 +38,7 @@ def _settings(**overrides: Any) -> Settings:  # pydantic validates the values
         postgres_password=SecretStr("x"),
         redis_password=SecretStr("x"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
         **values,
     )
 
@@ -276,6 +277,7 @@ def test_defaults_are_consistent_and_documented_values() -> None:
         postgres_password=SecretStr("x"),
         redis_password=SecretStr("x"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
     )
 
     assert (settings.max_text_chars, settings.max_texts_per_request) == (10_000, 32)

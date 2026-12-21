@@ -23,6 +23,7 @@ def _settings(postgres_port: int) -> Settings:
         postgres_password=SecretStr("pw"),
         redis_password=SecretStr("pw"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
         postgres_port=postgres_port,
     )
 
@@ -76,6 +77,7 @@ def test_factory_loads_settings_from_the_environment_when_none_are_given(
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "x")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "x")
     monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
     monkeypatch.setenv("LEXIS_POSTGRES_PORT", "5999")
 
     app = create_app()

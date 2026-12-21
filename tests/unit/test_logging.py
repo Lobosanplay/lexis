@@ -37,6 +37,7 @@ def _settings(**overrides: Any) -> Settings:  # pydantic validates the values
         postgres_password=SecretStr("x"),
         redis_password=SecretStr("x"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
         **overrides,
     )
 

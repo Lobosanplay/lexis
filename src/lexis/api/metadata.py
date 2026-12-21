@@ -37,6 +37,11 @@ TAGS: list[dict[str, Any]] = [
         "description": "The calling API key. "
         "Every /v1 request needs `Authorization: Bearer lx_...`.",
     },
+    {
+        "name": "admin",
+        "description": "Operator endpoints to manage API keys. Need `LEXIS_ADMIN_TOKEN` as a "
+        "Bearer token; client API keys are rejected.",
+    },
 ]
 
 LICENSE: dict[str, str] = {"name": "MIT", "identifier": "MIT"}

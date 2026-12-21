@@ -47,6 +47,7 @@ def settings() -> Settings:
         postgres_password=SecretStr("test-postgres-password"),
         redis_password=SecretStr("test-redis-password"),
         api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        admin_token=SecretStr("test-admin-token-xxxxxxxxxxxxxxxxxxx"),
     )
 
 

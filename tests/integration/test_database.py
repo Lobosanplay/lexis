@@ -71,8 +71,10 @@ async def test_ready_reuses_the_pool_and_returns_connections(
         assert (await client.get("/ready")).status_code == 200
 
     pool = app.state.engine.pool
-    assert pool.checkedout() == 0  # every probe gave its connection back
-    assert pool.checkedin() == 1  # ...and the same one was reused, not reopened
+    assert pool.checkedout() == 0  # every probe gave its connections back
+    # The postgres and schema checks run concurrently, one connection each: three probes
+    # reused those two instead of opening six.
+    assert pool.checkedin() == 2
 
 
 async def test_a_timed_out_check_still_releases_its_connection(settings: Settings) -> None:

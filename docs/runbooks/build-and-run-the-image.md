@@ -21,13 +21,21 @@ locally before CI, or update the base image.
 
    `--build` rebuilds the image from the Containerfile; omit it to reuse the last build.
 
-2. **Smoke-test it** (the same checks CI runs):
+2. **Migrate the database** from inside the image (the app never migrates itself, ADR 0019):
+
+   ```bash
+   podman compose --profile app exec -T api python -m lexis.db.migrate upgrade
+   ```
+
+   Until then `/ready` is 503 with `SchemaNotAtHeadError`. The smoke test below does this step too.
+
+3. **Smoke-test it** (the same checks CI runs):
 
    ```bash
    scripts/smoke-image.sh podman
    ```
 
-3. **Use it:** `curl -i localhost:8000/health`, docs at http://127.0.0.1:8000/docs. Logs are JSON:
+4. **Use it:** `curl -i localhost:8000/health`, docs at http://127.0.0.1:8000/docs. Logs are JSON:
    `podman compose --profile app logs -f api`.
 
 4. **Build the image alone** (no compose):
@@ -84,6 +92,8 @@ in `.github/workflows/ci.yml` and the `uv_build` constraint in `pyproject.toml` 
 | `HEALTHCHECK is not supported for OCI image format` | Podman's default format | Build with `--format docker`; compose's healthcheck works regardless |
 | API container exits: `placeholder secret values are not allowed in production` | Image run outside compose with `.env.example` values | Compose sets `LEXIS_ENV=development`; with `podman run`, pass real secrets or `-e LEXIS_ENV=development` |
 | `/ready` 503 | Postgres/Redis not reachable by service name | Check `LEXIS_POSTGRES_HOST=postgres` and that both services are healthy |
+| `/ready` 503, `schema`: `SchemaNotAtHeadError` | Database not migrated to this image's head | Step 2; see [database migrations](database-migrations.md) |
+| Container still runs the old code after `up --build` | Seen once with podman-compose (#38): the running container wasn't replaced | `podman compose --profile app build api && podman compose --profile app up -d --wait --force-recreate api` |
 | Port 8000 already in use | A host `uvicorn` is running | Stop it, or run only one of the two |
 | `no space left on device` | Disk full (images, build cache, Trivy DB) | `podman system df`; remove dangling images you created (`podman images --filter dangling=true`); keep Trivy's cache in `/tmp` |
 | Trivy gate fails | A fixable HIGH/CRITICAL | Bump the package (`uv lock --upgrade-package X`) or the base digest; if it's in something the app doesn't need, remove it (as with pip) |

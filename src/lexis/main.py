@@ -22,11 +22,12 @@ from lexis.api.errors import APP_ERROR_RESPONSES, problem_aware_openapi, registe
 from lexis.api.limits import document_limits
 from lexis.api.metadata import DESCRIPTION, EXTERNAL_DOCS, LICENSE, TAGS, operation_id
 from lexis.api.request_id import RequestIDMiddleware
-from lexis.core.checks import PostgresCheck, RedisCheck
+from lexis.core.checks import PostgresCheck, RedisCheck, SchemaCheck
 from lexis.core.logging import configure_logging
 from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
 from lexis.db.engine import create_engine
+from lexis.db.migrate import head_revision
 from lexis.db.session import make_sessionmaker
 
 
@@ -50,8 +51,8 @@ def create_app(
     Args:
         settings: configuration for this app. Defaults to reading the environment
             (`Settings()`: env vars > .env > defaults). Tests pass their own.
-        readiness_checks: checks run by GET /ready. Defaults to Postgres + Redis from
-            `settings`. Tests pass fakes.
+        readiness_checks: checks run by GET /ready. Defaults to Postgres, schema at the
+            migration head, and Redis, from `settings`. Tests pass fakes.
     """
     settings = settings if settings is not None else Settings()
     configure_logging(settings)  # process-wide (ADR 0014)
@@ -75,7 +76,12 @@ def create_app(
     app.state.readiness_checks = list(
         readiness_checks
         if readiness_checks is not None
-        else [PostgresCheck(engine), RedisCheck(settings.redis_dsn())]
+        else [
+            PostgresCheck(engine),
+            # Migrations never run on startup (instances would race); /ready reports a stale schema.
+            SchemaCheck(engine, expected=head_revision()),
+            RedisCheck(settings.redis_dsn()),
+        ]
     )
     app.openapi = lambda: document_limits(problem_aware_openapi(app), settings)
     register_error_handlers(app)

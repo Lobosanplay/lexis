@@ -117,6 +117,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
   hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
   every input (max characters, max batch size).
+- **Data access** (ADR 0018): queries live in repositories (`lexis.db.repository.Repository`), never in
+  endpoints. Repositories may `flush()` but never commit; the code that changes data calls
+  `await session.commit()` explicitly. Use `SessionDep` (one session per request). DB tests use the
+  `db_session` fixture (rolled back after each test).
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow

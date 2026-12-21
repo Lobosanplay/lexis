@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     postgres_password: SecretStr | None = None
     postgres_db: str = "lexis"
     database_url: SecretStr | None = None
+    # Connection pool and query limits (ADR 0018).
+    db_pool_size: int = Field(default=5, ge=1, le=50)
+    db_max_overflow: int = Field(default=5, ge=0, le=50)
+    db_pool_timeout_s: float = Field(default=5.0, gt=0, le=60)
+    db_statement_timeout_ms: int = Field(default=5_000, ge=100, le=600_000)
 
     # --- Redis: same pattern ---
     redis_host: str = "127.0.0.1"
@@ -113,7 +118,7 @@ class Settings(BaseSettings):
         return self
 
     def database_dsn(self) -> SecretStr:
-        """Connection URL for Postgres. The driver suffix (e.g. +asyncpg) is chosen in M2."""
+        """Connection URL for Postgres, driver-neutral. `lexis.db.engine` adds `+asyncpg`."""
         if self.database_url is not None:
             return self.database_url
         password = _secret(self.postgres_password)

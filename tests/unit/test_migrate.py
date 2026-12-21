@@ -66,7 +66,13 @@ def test_unknown_commands_are_rejected() -> None:
 
 
 def test_ready_includes_the_schema_check_by_default() -> None:
-    app = create_app(Settings(postgres_password=SecretStr("x"), redis_password=SecretStr("x")))
+    app = create_app(
+        Settings(
+            postgres_password=SecretStr("x"),
+            redis_password=SecretStr("x"),
+            api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        )
+    )
 
     [schema] = [c for c in app.state.readiness_checks if isinstance(c, SchemaCheck)]
     assert schema.expected == migrate.head_revision()

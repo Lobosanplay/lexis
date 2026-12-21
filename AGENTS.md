@@ -115,8 +115,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
   test. Never read `os.environ` directly. Secrets are `SecretStr`; call `.get_secret_value()` only where a
   driver needs it, never in logs. `.env` files are never committed (hook `forbid-env-files`).
 - **Security**: never commit secrets, datasets or model binaries. API keys are stored only as
-  hashes. Do not log request text by default; log lengths and hashes instead. Validate and bound
-  every input (max characters, max batch size).
+  HMAC hashes (ADR 0020, `lexis.auth.keys`); compare secrets with `hmac.compare_digest`, generate them with
+  `secrets`, and keep them in `SecretStr`. Test values in code must look fake and low-entropy
+  (`"x" * 32`), or gitleaks flags them. Do not log request text by default; log lengths and
+  hashes instead. Validate and bound every input (max characters, max batch size).
 - **Data access** (ADR 0018): queries live in repositories (`lexis.db.repository.Repository`), never in
   endpoints. Repositories may `flush()` but never commit; the code that changes data calls
   `await session.commit()` explicitly. Use `SessionDep` (one session per request). DB tests use the
@@ -206,6 +208,7 @@ podman compose up -d --wait              # postgres + redis (available now; see 
 uv run python -m lexis.db.migrate upgrade   # apply migrations (also: current, downgrade -1; ADR 0019)
 uv run alembic revision --autogenerate --rev-id 000N -m "..."   # draft a migration, then review it
 uv run alembic check                    # models and migrations agree
+scripts/check-gitleaks-rule.sh <path-to-gitleaks>   # gitleaks reports a generated Lexis key (ADR 0020)
 uv run uvicorn --factory lexis.main:create_app --reload   # API (available now; ADR 0009)
 podman compose --profile app up -d --wait --build && scripts/smoke-image.sh podman   # API image (ADR 0017)
 uv run python scripts/export_openapi.py  # regenerate docs/api/openapi.json after an intended API change (ADR 0016)

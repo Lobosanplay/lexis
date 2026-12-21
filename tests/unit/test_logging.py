@@ -33,7 +33,12 @@ def log_stream() -> Iterator[io.StringIO]:
 
 
 def _settings(**overrides: Any) -> Settings:  # pydantic validates the values
-    return Settings(postgres_password=SecretStr("x"), redis_password=SecretStr("x"), **overrides)
+    return Settings(
+        postgres_password=SecretStr("x"),
+        redis_password=SecretStr("x"),
+        api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        **overrides,
+    )
 
 
 def _lines(stream: io.StringIO) -> list[dict[str, Any]]:  # JSON log lines are untyped

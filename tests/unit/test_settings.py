@@ -17,6 +17,7 @@ from lexis.core.settings import Environment, Settings
 def minimal_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "pg-secret-value")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "redis-secret-value")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "pepper-secret-value-xxxxxxxxxxxxxxxx")
 
 
 @pytest.mark.usefixtures("minimal_env")
@@ -32,7 +33,9 @@ def test_defaults_apply_when_only_required_secrets_are_set() -> None:
 
 def test_env_file_is_read(isolated_env: Path) -> None:
     (isolated_env / ".env").write_text(
-        "LEXIS_POSTGRES_PASSWORD=from-file\nLEXIS_REDIS_PASSWORD=from-file\nLEXIS_POSTGRES_PORT=5433\n"
+        "LEXIS_POSTGRES_PASSWORD=from-file\nLEXIS_REDIS_PASSWORD=from-file\n"
+        "LEXIS_API_KEY_PEPPER=from-file-ffffffffffffffffffffffff\n"
+        "LEXIS_POSTGRES_PORT=5433\n"
     )
 
     settings = Settings()
@@ -44,7 +47,9 @@ def test_real_environment_variable_beats_env_file(
     isolated_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     (isolated_env / ".env").write_text(
-        "LEXIS_POSTGRES_PASSWORD=x\nLEXIS_REDIS_PASSWORD=x\nLEXIS_POSTGRES_PORT=5433\n"
+        "LEXIS_POSTGRES_PASSWORD=x\nLEXIS_REDIS_PASSWORD=x\n"
+        "LEXIS_API_KEY_PEPPER=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+        "LEXIS_POSTGRES_PORT=5433\n"
     )
     monkeypatch.setenv("LEXIS_POSTGRES_PORT", "6000")
 
@@ -55,6 +60,7 @@ def test_missing_postgres_credentials_fail_fast_with_a_clear_message(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "x")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="LEXIS_POSTGRES_PASSWORD or LEXIS_DATABASE_URL"):
         Settings()
@@ -64,6 +70,7 @@ def test_missing_redis_credentials_fail_fast_with_a_clear_message(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "x")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="LEXIS_REDIS_PASSWORD or LEXIS_REDIS_URL"):
         Settings()
@@ -99,6 +106,7 @@ def test_database_url_is_built_from_parts_with_password_url_encoded(
 ) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "p@ss:/word")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "r@d:s")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
 
     settings = Settings()
 
@@ -114,6 +122,7 @@ def test_full_urls_override_parts_and_make_part_passwords_optional(
 ) -> None:
     monkeypatch.setenv("LEXIS_DATABASE_URL", "postgresql://u:p@db.internal:5432/prod")
     monkeypatch.setenv("LEXIS_REDIS_URL", "rediss://:p@cache.internal:6380/0")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx")
 
     settings = Settings()
 
@@ -122,7 +131,13 @@ def test_full_urls_override_parts_and_make_part_passwords_optional(
 
 
 @pytest.mark.parametrize(
-    "variable", ["LEXIS_POSTGRES_PASSWORD", "LEXIS_REDIS_PASSWORD", "LEXIS_DATABASE_URL"]
+    "variable",
+    [
+        "LEXIS_POSTGRES_PASSWORD",
+        "LEXIS_REDIS_PASSWORD",
+        "LEXIS_DATABASE_URL",
+        "LEXIS_API_KEY_PEPPER",
+    ],
 )
 def test_production_rejects_placeholder_secrets(
     monkeypatch: pytest.MonkeyPatch, variable: str
@@ -130,7 +145,8 @@ def test_production_rejects_placeholder_secrets(
     monkeypatch.setenv("LEXIS_ENV", "production")
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "a-real-strong-value")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "another-real-value")
-    monkeypatch.setenv(variable, "change-me-local-only")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "a-real-pepper-from-fly-secrets-rrrrrrrrrr")
+    monkeypatch.setenv(variable, "change-me-local-only-xxxxxxxxxxxxxxxx")
 
     with pytest.raises(ValidationError, match="placeholder"):
         Settings()
@@ -140,6 +156,7 @@ def test_production_accepts_real_secrets(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("LEXIS_ENV", "production")
     monkeypatch.setenv("LEXIS_DATABASE_URL", "postgresql://u:strong@db.internal:5432/prod")
     monkeypatch.setenv("LEXIS_REDIS_URL", "rediss://:strong@cache.internal:6380/0")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "a-real-pepper-from-fly-secrets-rrrrrrrrrr")
 
     assert Settings().env is Environment.PRODUCTION
 
@@ -147,6 +164,7 @@ def test_production_accepts_real_secrets(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_development_allows_placeholder_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "change-me-local-only")
     monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "change-me-local-only")
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "change-me-local-only-xxxxxxxxxxxxxxxx")
 
     assert Settings().env is Environment.DEVELOPMENT
 
@@ -157,3 +175,60 @@ def test_settings_are_immutable() -> None:
 
     with pytest.raises(ValidationError):
         settings.postgres_port = 1
+
+
+# --- API key pepper (issue #39, ADR 0020) ------------------------------------------------
+
+
+def test_the_api_key_pepper_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "x")
+    monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "x")
+
+    with pytest.raises(ValidationError, match="set LEXIS_API_KEY_PEPPER"):
+        Settings()
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_a_short_pepper_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", "x" * 31)
+
+    with pytest.raises(ValidationError, match="api_key_pepper"):
+        Settings()
+
+
+@pytest.mark.usefixtures("minimal_env")
+def test_the_pepper_is_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
+    pepper = "a-very-secret-pepper-value-pppppppppp"
+    monkeypatch.setenv("LEXIS_API_KEY_PEPPER", pepper)
+    settings = Settings()
+
+    assert settings.api_key_pepper_secret().get_secret_value() == pepper
+    assert pepper not in repr(settings)
+
+
+# --- secrets in validation errors (bug 0004) ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        {},  # pepper missing: a model-level error, pydantic shows the whole input
+        {"LEXIS_API_KEY_PEPPER": "real-but-too-short"},  # field error: shows that field's input
+        {"LEXIS_API_KEY_PEPPER": "p" * 40, "LEXIS_POSTGRES_PORT": "nope"},
+    ],
+)
+def test_validation_errors_never_contain_secret_values(
+    monkeypatch: pytest.MonkeyPatch, broken: dict[str, str]
+) -> None:
+    # A failed start is logged; the log must not carry the credentials that were set.
+    monkeypatch.setenv("LEXIS_POSTGRES_PASSWORD", "real-postgres-password")
+    monkeypatch.setenv("LEXIS_REDIS_PASSWORD", "real-redis-password")
+    for name, value in broken.items():
+        monkeypatch.setenv(name, value)
+
+    with pytest.raises(ValidationError) as caught:
+        Settings()
+
+    message = str(caught.value)
+    for secret in ("real-postgres-password", "real-redis-password", "real-but-too-short"):
+        assert secret not in message

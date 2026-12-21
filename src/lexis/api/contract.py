@@ -35,9 +35,13 @@ class _DefaultsOnlySettings(Settings):
 
 
 def contract_settings() -> Settings:
-    # Passwords are required but never used: building the schema opens no connections.
+    # Secrets are required but never used: building the schema opens no connections.
     placeholder = SecretStr("contract-only")
-    return _DefaultsOnlySettings(postgres_password=placeholder, redis_password=placeholder)
+    return _DefaultsOnlySettings(
+        postgres_password=placeholder,
+        redis_password=placeholder,
+        api_key_pepper=SecretStr("contract-only-pepper-xxxxxxxxxxxxxxxx"),
+    )
 
 
 def contract_app() -> FastAPI:

@@ -34,7 +34,12 @@ def _settings(**overrides: Any) -> Settings:  # pydantic validates the values
         "max_body_bytes": MAX_BODY,
         **overrides,
     }
-    return Settings(postgres_password=SecretStr("x"), redis_password=SecretStr("x"), **values)
+    return Settings(
+        postgres_password=SecretStr("x"),
+        redis_password=SecretStr("x"),
+        api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+        **values,
+    )
 
 
 def _limited_app() -> FastAPI:
@@ -267,7 +272,11 @@ async def test_a_malformed_content_length_falls_back_to_counting() -> None:
 
 
 def test_defaults_are_consistent_and_documented_values() -> None:
-    settings = Settings(postgres_password=SecretStr("x"), redis_password=SecretStr("x"))
+    settings = Settings(
+        postgres_password=SecretStr("x"),
+        redis_password=SecretStr("x"),
+        api_key_pepper=SecretStr("test-pepper-xxxxxxxxxxxxxxxxxxxxxxxx"),
+    )
 
     assert (settings.max_text_chars, settings.max_texts_per_request) == (10_000, 32)
     assert settings.max_body_bytes == 2 * 1024 * 1024

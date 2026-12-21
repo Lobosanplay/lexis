@@ -1,0 +1,16 @@
+# gitleaks configuration (ADR 0020). Read automatically from the repo root by the pre-commit
+# hook and the CI `secrets` job.
+
+# Keep every built-in rule; the rules below are added to them.
+[extend]
+useDefault = true
+
+# Lexis API keys: lx_<16 public id>_<43 secret + 6 checksum>, all base62 (src/lexis/auth/keys.py).
+# tests/contract/test_gitleaks_rule.py checks this regex against generated keys, and
+# scripts/check-gitleaks-rule.sh checks that gitleaks itself reports one.
+[[rules]]
+id = "lexis-api-key"
+description = "Lexis API key"
+# `\b`: `_` is a word character, so `flx_…` and over-long keys don't match.
+regex = '''\blx_[0-9A-Za-z]{16}_[0-9A-Za-z]{49}\b'''
+keywords = ["lx_"]

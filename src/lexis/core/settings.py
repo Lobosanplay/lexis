@@ -40,6 +40,9 @@ class Settings(BaseSettings):
         extra="ignore",
         # Settings are read once at startup and must not change while the app runs.
         frozen=True,
+        # Validation errors must not quote the input: it holds the secrets (bug 0004). Messages
+        # still name the field and the rule, e.g. "set LEXIS_API_KEY_PEPPER", "too_short".
+        hide_input_in_errors=True,
     )
 
     env: Environment = Environment.DEVELOPMENT
@@ -73,6 +76,11 @@ class Settings(BaseSettings):
     redis_password: SecretStr | None = None
     redis_url: SecretStr | None = None
 
+    # Key for HMAC-hashing API key secrets (ADR 0020). Required (validator below): without it no
+    # key can be issued or checked. Changing it invalidates every issued key. Typed optional
+    # like the passwords so `Settings()` type-checks; read it through `api_key_pepper_secret()`.
+    api_key_pepper: SecretStr | None = Field(default=None, min_length=32)
+
     @model_validator(mode="after")
     def _require_credentials(self) -> Self:
         missing: list[str] = []
@@ -80,6 +88,8 @@ class Settings(BaseSettings):
             missing.append("set LEXIS_POSTGRES_PASSWORD or LEXIS_DATABASE_URL")
         if self.redis_url is None and self.redis_password is None:
             missing.append("set LEXIS_REDIS_PASSWORD or LEXIS_REDIS_URL")
+        if self.api_key_pepper is None:
+            missing.append("set LEXIS_API_KEY_PEPPER (at least 32 characters)")
         if missing:
             raise ValueError("; ".join(missing))
         return self
@@ -104,6 +114,7 @@ class Settings(BaseSettings):
             "LEXIS_DATABASE_URL": self.database_url,
             "LEXIS_REDIS_PASSWORD": self.redis_password,
             "LEXIS_REDIS_URL": self.redis_url,
+            "LEXIS_API_KEY_PEPPER": self.api_key_pepper,
         }
         offenders = [
             name
@@ -126,6 +137,10 @@ class Settings(BaseSettings):
             f"postgresql://{quote(self.postgres_user, safe='')}:{quote(password, safe='')}"
             f"@{self.postgres_host}:{self.postgres_port}/{quote(self.postgres_db, safe='')}"
         )
+
+    def api_key_pepper_secret(self) -> SecretStr:
+        """The pepper for API key hashes (guaranteed present after validation)."""
+        return SecretStr(_secret(self.api_key_pepper))
 
     def redis_dsn(self) -> SecretStr:
         """Connection URL for Redis (database 0)."""

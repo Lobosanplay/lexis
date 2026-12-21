@@ -31,7 +31,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 
 - [x] Async SQLAlchemy 2 engine/session + repository pattern, transactional test database (ADR 0018)
 - [x] Alembic migrations; schema: `api_keys`, `usage_events` (ADR 0019)
-- [ ] API keys: prefix + secret, stored hashed (argon2/sha256 + pepper, decided in an ADR)
+- [x] API keys: prefix + secret + checksum, stored as HMAC-SHA256 with a pepper (ADR 0020)
 - [ ] Auth dependency: `Authorization: Bearer lx_…` → key principal
 - [ ] Admin endpoints: create / list / revoke keys (admin token)
 - [ ] Rate limiting per key in Redis (sliding window) with `429` + `Retry-After`

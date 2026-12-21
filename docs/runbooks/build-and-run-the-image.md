@@ -69,6 +69,13 @@ skopeo inspect --format '{{.Digest}}' docker://docker.io/library/python:3.13.18-
 
 Replace the digest in **both** `FROM` lines (builder and runtime must match; a contract test checks it).
 
+**ghcr.io images (uv) get no cooldown.** Docker Hub reports when a tag was published, so Dependabot waits
+7 days; ghcr.io doesn't, so Dependabot proposes uv bumps immediately (it says "Cooldown could not be
+applied" in the PR). Before merging a uv bump, check the release date on
+https://github.com/astral-sh/uv/releases and wait until it is 7+ days old. uv **minor** bumps are ignored
+by Dependabot (breaking in 0.x): upgrade them deliberately, changing the image tag + digest, `UV_VERSION`
+in `.github/workflows/ci.yml` and the `uv_build` constraint in `pyproject.toml` together.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

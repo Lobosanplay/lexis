@@ -59,5 +59,7 @@ small, run as non-root, contain no secrets or build tools, and be checked in CI.
   Debian ships fixes and Dependabot bumps the digest.
 - A 7th required check: renaming the job means editing `.github/rulesets/main.json` and re-applying.
 - Podman users build with `--format docker` to keep the image's HEALTHCHECK; compose doesn't need it.
-- Whether Dependabot detects a file named `Containerfile` is unverified until its first run; if it doesn't,
-  rename to `Dockerfile` or bump digests manually (runbook).
+- Dependabot does detect a file named `Containerfile` (verified by PR #35, 2026-12-21).
+- Dependabot's cooldown can't apply to ghcr.io images (no publication date from the registry; warning on
+  PR #35). uv minor bumps are therefore ignored and upgraded deliberately; patch bumps are reviewed by
+  hand against the 7-day rule (issue #36, runbook).

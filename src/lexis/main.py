@@ -26,6 +26,8 @@ from lexis.core.checks import PostgresCheck, RedisCheck
 from lexis.core.logging import configure_logging
 from lexis.core.readiness import ReadinessCheck
 from lexis.core.settings import Settings
+from lexis.db.engine import create_engine
+from lexis.db.session import make_sessionmaker
 
 
 @asynccontextmanager
@@ -36,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     """
     app.state.started_at = time.monotonic()
     yield
+    await app.state.engine.dispose()  # close pooled connections (ADR 0018)
 
 
 def create_app(
@@ -65,10 +68,14 @@ def create_app(
         responses=APP_ERROR_RESPONSES,
     )
     app.state.settings = settings
+    # Opens no connection yet: the pool connects on first use (ADR 0018).
+    engine = create_engine(settings)
+    app.state.engine = engine
+    app.state.sessionmaker = make_sessionmaker(engine)
     app.state.readiness_checks = list(
         readiness_checks
         if readiness_checks is not None
-        else [PostgresCheck(settings.database_dsn()), RedisCheck(settings.redis_dsn())]
+        else [PostgresCheck(engine), RedisCheck(settings.redis_dsn())]
     )
     app.openapi = lambda: document_limits(problem_aware_openapi(app), settings)
     register_error_handlers(app)

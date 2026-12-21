@@ -10,6 +10,7 @@ import pytest
 from asgi_lifespan import LifespanManager
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
+from sqlalchemy.ext.asyncio import create_async_engine
 
 import lexis
 from lexis.core.checks import PostgresCheck, RedisCheck
@@ -135,7 +136,8 @@ async def test_failure_details_never_leak_into_the_response() -> None:
 @pytest.mark.parametrize(
     "check",
     [
-        PostgresCheck(SecretStr("postgresql://u:p@127.0.0.1:1/db")),
+        # Port 1 refuses connections. Built from a URL, not Settings: no .env is read here.
+        PostgresCheck(create_async_engine("postgresql+asyncpg://u:p@127.0.0.1:1/db")),
         RedisCheck(SecretStr("redis://:p@127.0.0.1:1/0")),
     ],
     ids=["postgres", "redis"],
@@ -146,56 +148,3 @@ async def test_real_checks_fail_fast_on_an_unreachable_server(check: ReadinessCh
     assert status == 503
     error = body["checks"][check.name]["error"]
     assert error in {"ConnectionRefusedError", "ConnectionError", "OSError"}
-
-
-# --- Postgres connection cleanup -----------------------------------------------------
-
-
-class FakeConnection:
-    def __init__(self, error: BaseException | None) -> None:
-        self.error = error
-        self.closed = False
-        self.terminated = False
-
-    async def fetchval(self, query: str) -> int:
-        if self.error is not None:
-            raise self.error
-        return 1
-
-    async def close(self) -> None:
-        self.closed = True
-
-    def terminate(self) -> None:
-        self.terminated = True
-
-
-@pytest.mark.parametrize(
-    ("error", "closed", "terminated"),
-    [
-        (None, True, False),  # success: graceful close
-        (OSError("query failed"), False, True),  # failure: drop the socket
-        (asyncio.CancelledError(), False, True),  # timeout/cancellation: drop the socket
-    ],
-    ids=["success", "query-error", "cancelled"],
-)
-async def test_postgres_check_always_releases_its_connection(
-    monkeypatch: pytest.MonkeyPatch,
-    error: BaseException | None,
-    closed: bool,
-    terminated: bool,
-) -> None:
-    connection = FakeConnection(error)
-
-    async def fake_connect(dsn: str) -> FakeConnection:
-        return connection
-
-    monkeypatch.setattr("lexis.core.checks.asyncpg.connect", fake_connect)
-    check = PostgresCheck(SecretStr("postgresql://u:p@host:5432/db"))
-
-    if error is None:
-        await check.check()
-    else:
-        with pytest.raises(type(error)):
-            await check.check()
-
-    assert (connection.closed, connection.terminated) == (closed, terminated)

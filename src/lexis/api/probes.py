@@ -46,6 +46,7 @@ _READY_EXAMPLE = {
     "status": "ready",
     "checks": {
         "postgres": {"status": "ok", "latency_ms": 3.1},
+        "schema": {"status": "ok", "latency_ms": 3.3},
         "redis": {"status": "ok", "latency_ms": 0.9},
     },
 }
@@ -53,7 +54,9 @@ _NOT_READY_EXAMPLE = {
     "status": "not_ready",
     "checks": {
         "postgres": {"status": "ok", "latency_ms": 2.8},
-        "redis": {"status": "error", "latency_ms": 0.4, "error": "ConnectionError"},
+        # A deploy that forgot to migrate (ADR 0019).
+        "schema": {"status": "error", "latency_ms": 2.9, "error": "SchemaNotAtHeadError"},
+        "redis": {"status": "ok", "latency_ms": 0.4},
     },
 }
 

@@ -10,6 +10,7 @@ requires-python = ">=3.13"
 # Runtime dependencies: only what the API/worker needs in production.
 # Never add torch/transformers here (AGENTS.md §4): they belong in the `training` group.
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi>=0.168.3",
     "pydantic-settings>=2.16.4",
@@ -119,3 +120,11 @@ exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
+
+# Alembic CLI for *writing* migrations locally (`uv run alembic revision --autogenerate -m "..."`).
+# Applying them uses `python -m lexis.db.migrate` (ADR 0019). The URL comes from Settings (env.py).
+[tool.alembic]
+script_location = "lexis:migrations"
+# %% is escaped: Alembic applies %-substitution to these values itself.
+file_template = "%%(rev)s_%%(slug)s"
+truncate_slug_length = 60

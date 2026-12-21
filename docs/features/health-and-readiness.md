@@ -24,7 +24,9 @@ flowchart LR
 - `src/lexis/core/checks.py`: `PostgresCheck` (asyncpg, short-lived connection, always released) and
   `RedisCheck` (redis-py `PING`).
 - `src/lexis/main.py`: `create_app(settings, readiness_checks=None)` registers the checks
-  (default: Postgres + Redis from `Settings`).
+  (default: Postgres, schema at the migration head, and Redis, from `Settings`).
+- `SchemaCheck` (issue #38, ADR 0019): reads `alembic_version`; fails with `SchemaNotAtHeadError` when the
+  database isn't at the head revision this code ships with (never migrated, behind, or ahead).
 
 ## Contract
 
@@ -38,8 +40,9 @@ flowchart LR
 
 ```json
 {"status": "ready", "checks": {
-  "postgres": {"status": "ok", "latency_ms": 7.4, "error": null},
-  "redis": {"status": "ok", "latency_ms": 2.0, "error": null}}}
+  "postgres": {"status": "ok", "latency_ms": 4.5, "error": null},
+  "schema": {"status": "ok", "latency_ms": 5.8, "error": null},
+  "redis": {"status": "ok", "latency_ms": 5.3, "error": null}}}
 ```
 
 `503` when any check fails (real output with Redis stopped):
@@ -48,6 +51,16 @@ flowchart LR
 {"status": "not_ready", "checks": {
   "postgres": {"status": "ok", "latency_ms": 12.5, "error": null},
   "redis": {"status": "error", "latency_ms": 0.7, "error": "ConnectionError"}}}
+```
+
+`503` one migration behind (real output after `python -m lexis.db.migrate downgrade -1`; `upgrade`
+brings it back to `200` without restarting the app):
+
+```json
+{"status": "not_ready", "checks": {
+  "postgres": {"status": "ok", "latency_ms": 2.2, "error": null},
+  "schema": {"status": "error", "latency_ms": 2.2, "error": "SchemaNotAtHeadError"},
+  "redis": {"status": "ok", "latency_ms": 2.2, "error": null}}}
 ```
 
 `error` is the exception class name (`ConnectionError`, `TimeoutError`, `ConnectionRefusedError`…).

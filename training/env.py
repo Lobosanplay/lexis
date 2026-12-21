@@ -23,9 +23,8 @@ def _device() -> tuple[str, str]:
         return "not available", "cpu"
     free, total = torch.cuda.mem_get_info(0)  # bytes; free = what a training run can still use
     name = torch.cuda.get_device_name(0)
-    return str(
-        torch.version.cuda
-    ), f"cuda:0 {name}, {free / 2**30:.1f} of {total / 2**30:.1f} GB free"
+    description = f"cuda:0 {name}, {free / 2**30:.1f} of {total / 2**30:.1f} GB free"
+    return str(torch.version.cuda), description
 
 
 def describe() -> dict[str, str]:

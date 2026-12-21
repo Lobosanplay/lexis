@@ -62,3 +62,21 @@ def test_the_gpu_is_described_when_present() -> None:
     assert report["device"].startswith("cuda:0 ")
     assert report["device"].endswith(" GB free")
     assert report["cuda"] == torch.version.cuda
+
+
+def test_a_gpu_is_described_by_name_and_free_memory(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The GPU branch, faked: CI has no GPU, and this code must not first fail on a laptop.
+    def device_name(device: int) -> str:
+        return "Fake GPU"
+
+    def mem_get_info(device: int) -> tuple[int, int]:
+        return 3 * 2**30, 6 * 2**30  # (free, total) bytes
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_name", device_name)
+    monkeypatch.setattr(torch.cuda, "mem_get_info", mem_get_info)
+    monkeypatch.setattr(torch.version, "cuda", "13.2")
+
+    report = env.describe()
+
+    assert (report["cuda"], report["device"]) == ("13.2", "cuda:0 Fake GPU, 3.0 of 6.0 GB free")

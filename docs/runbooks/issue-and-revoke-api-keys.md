@@ -39,6 +39,10 @@
    chat or email). If it's lost, issue a new key and revoke the old one. For the checks below, keep
    them in the shell: `ID=<id>` and `KEY=<key>` (don't put the key in shell history on shared machines).
 
+   Optional: `"rate_limit": 600` gives the key its own requests-per-window limit instead of
+   `LEXIS_RATE_LIMIT_REQUESTS` ([rate limiting](../features/rate-limiting.md)). It can't be changed
+   later; issue a new key for a different limit.
+
 2. **List keys** (newest first; revoked ones included):
 
    ```bash

@@ -9,14 +9,17 @@ import asyncio
 import io
 import json
 import logging
+import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
+import redis.asyncio as aioredis
 from alembic import command
 from db_test_model import TestBase
 from fastapi import FastAPI
+from redis.asyncio import Redis
 from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -27,6 +30,7 @@ from lexis.db import migrate
 from lexis.db.engine import async_database_url
 from lexis.db.session import get_session
 from lexis.main import create_app
+from lexis.ratelimit.limiter import RateLimiter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -136,3 +140,46 @@ def db_app(settings: Settings, db_session: AsyncSession, log_stream: io.StringIO
 
     app.dependency_overrides[get_session] = test_session
     return app
+
+
+# --- Redis for the rate limiter (issue #42, ADR 0023) ------------------------------------
+
+
+class FakeClock:
+    """A controllable clock in Unix milliseconds: tests move time instead of sleeping."""
+
+    def __init__(self, start_ms: int = 1_800_000_000_000) -> None:  # a multiple of any window
+        self.now_ms = start_ms
+
+    def __call__(self) -> int:
+        return self.now_ms
+
+    def advance(self, seconds: float) -> None:
+        self.now_ms += round(seconds * 1000)
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+async def redis_client(settings: Settings) -> AsyncIterator[Redis]:
+    client = aioredis.from_url(settings.redis_dsn().get_secret_value())
+    yield client
+    await client.aclose()
+
+
+@pytest.fixture
+def rate_limit_prefix() -> str:
+    """A key prefix of its own per test, so tests never share counters or touch dev data.
+
+    No cleanup: every counter expires after two windows of real time (tested), whatever the
+    fake clock says.
+    """
+    return f"lexis-test:rl:{uuid.uuid4().hex}"
+
+
+@pytest.fixture
+def rate_limiter(redis_client: Redis, clock: FakeClock, rate_limit_prefix: str) -> RateLimiter:
+    return RateLimiter(redis_client, clock=clock, prefix=rate_limit_prefix)

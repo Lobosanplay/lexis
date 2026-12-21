@@ -241,6 +241,52 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Over the key's rate limit; retry after `Retry-After` seconds",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (at least 1)",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 12
+              },
+              "RateLimit-Policy": {
+                "description": "The quota policy: `q` requests per `w` seconds (draft-ietf-httpapi-ratelimit-headers)",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "\"default\";q=60;w=60"
+              },
+              "RateLimit": {
+                "description": "Now: `a` requests available; `w` the window, or on a 429 the seconds to wait",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "\"default\";a=0;w=12"
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limit exceeded",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#rate_limited",
+                      "title": "Too Many Requests",
+                      "status": 429,
+                      "detail": "Rate limit exceeded: 60 requests per 60 s. Retry after 12 s.",
+                      "code": "RATE_LIMITED",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "security": [
@@ -802,6 +848,18 @@
               }
             ],
             "title": "Revoked At"
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit",
+            "description": "Own requests-per-window limit; null = the server default"
           }
         },
         "type": "object",
@@ -857,6 +915,23 @@
             "examples": [
               "playground"
             ]
+          },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit",
+            "description": "Requests per rate-limit window for this key; omit for the server default",
+            "examples": [
+              600
+            ]
           }
         },
         "additionalProperties": false,
@@ -907,6 +982,18 @@
             ],
             "title": "Revoked At"
           },
+          "rate_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Limit",
+            "description": "Own requests-per-window limit; null = the server default"
+          },
           "key": {
             "type": "string",
             "title": "Key",
@@ -931,6 +1018,7 @@
           "NOT_FOUND",
           "METHOD_NOT_ALLOWED",
           "PAYLOAD_TOO_LARGE",
+          "RATE_LIMITED",
           "HTTP_ERROR",
           "INTERNAL_ERROR"
         ],

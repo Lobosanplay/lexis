@@ -51,6 +51,7 @@ _KEY_EXAMPLE: dict[str, Any] = {
     "created_at": "2026-12-21T10:15:00Z",
     "last_used_at": "2026-12-21T16:42:09Z",
     "revoked_at": None,
+    "rate_limit": None,
 }
 
 
@@ -59,6 +60,13 @@ class CreateKeyRequest(BaseModel):
 
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] = (
         Field(description="A label for the key, e.g. who or what uses it", examples=["playground"])
+    )
+    rate_limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=100_000,
+        description="Requests per rate-limit window for this key; omit for the server default",
+        examples=[600],
     )
 
 
@@ -77,6 +85,9 @@ class AdminKey(BaseModel):
         default=None, description="Updated at most every 5 minutes"
     )
     revoked_at: datetime | None = None
+    rate_limit: int | None = Field(
+        default=None, description="Own requests-per-window limit; null = the server default"
+    )
 
     @classmethod
     def of(cls, key: ApiKey) -> "AdminKey":
@@ -86,6 +97,7 @@ class AdminKey(BaseModel):
             created_at=key.created_at,
             last_used_at=key.last_used_at,
             revoked_at=key.revoked_at,
+            rate_limit=key.rate_limit,
         )
 
 
@@ -141,6 +153,7 @@ async def create_key(
         public_id=new.public_id,
         name=body.name,
         secret_hash=hash_secret(settings.api_key_pepper_secret(), new.public_id, new.secret),
+        rate_limit=body.rate_limit,
     )
     await session.commit()
     log.info("api_key_created", api_key_id=stored.public_id, name=stored.name)

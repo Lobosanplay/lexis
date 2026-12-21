@@ -95,7 +95,7 @@ def test_cli_upgrades_and_reports_the_current_revision(
     monkeypatch.setenv("LEXIS_ADMIN_TOKEN", "test-admin-token-xxxxxxxxxxxxxxxxxxx")
 
     assert migrate.main(["upgrade"]) == 0
-    assert "Running upgrade  -> 0001" in capsys.readouterr().err  # operators see what ran
+    assert "Running upgrade 0001 -> 0002" in capsys.readouterr().err  # operators see what ran
     assert migrate.main(["current"]) == 0
     assert migrate.head_revision() in capsys.readouterr().out
 
@@ -151,3 +151,12 @@ async def test_defaults_are_set_by_the_database(db_session: AsyncSession) -> Non
 
     assert key.created_at.tzinfo is not None  # timestamptz, set by now()
     assert (key.last_used_at, key.revoked_at) == (None, None)
+
+
+async def test_a_key_rate_limit_must_be_positive(db_session: AsyncSession) -> None:
+    key = _key()
+    key.rate_limit = 0
+    db_session.add(key)
+
+    with pytest.raises(IntegrityError, match="ck_api_keys_rate_limit_positive"):
+        await db_session.flush()

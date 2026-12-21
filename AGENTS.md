@@ -133,6 +133,9 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Admin routes** (ADR 0022): under `/admin`, on the admin router (`require_admin`), never under `/v1`.
   Never return or log a secret; issue and revoke keys through the API (runbook
   `docs/runbooks/issue-and-revoke-api-keys.md`), not by editing the database.
+- **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
+  there. Redis state that must change atomically goes in one Lua script, never read-then-write from
+  Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow

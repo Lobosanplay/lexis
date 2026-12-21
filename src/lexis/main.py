@@ -29,6 +29,7 @@ from lexis.core.settings import Settings
 from lexis.db.engine import create_engine
 from lexis.db.migrate import head_revision
 from lexis.db.session import make_sessionmaker
+from lexis.ratelimit.limiter import RateLimiter, connect_redis
 
 
 @asynccontextmanager
@@ -40,6 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.started_at = time.monotonic()
     yield
     await app.state.engine.dispose()  # close pooled connections (ADR 0018)
+    await app.state.redis.aclose()
 
 
 def create_app(
@@ -73,6 +75,9 @@ def create_app(
     engine = create_engine(settings)
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
+    redis = connect_redis(settings.redis_dsn(), timeout_s=settings.redis_timeout_s)
+    app.state.redis = redis
+    app.state.rate_limiter = RateLimiter(redis)
     app.state.readiness_checks = list(
         readiness_checks
         if readiness_checks is not None

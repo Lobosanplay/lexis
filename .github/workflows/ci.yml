@@ -66,6 +66,27 @@ jobs:
       - run: uv sync --locked
       - run: uv run --frozen pyright
 
+  # The training code and its tests, with CPU-only torch (ADR 0025): no GPU here, and the CPU
+  # build is a fraction of the CUDA one's download. Never shares an environment with the image.
+  training:
+    name: training (cpu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-python: true
+      - run: uv sync --locked --group training --group torch-cpu
+      # --no-sync: keep exactly the environment installed above.
+      - run: uv run --frozen --no-sync python -m training.env
+      - run: uv run --frozen --no-sync pyright -p training
+      - run: uv run --frozen --no-sync pytest -m training --cov=training --cov-report=term-missing
+
   test:
     name: test (pytest + coverage)
     runs-on: ubuntu-latest

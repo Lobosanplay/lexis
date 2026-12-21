@@ -42,6 +42,7 @@ Each folder has a `0000-template.md` to copy.
 - [0022: Admin API for keys: a shared admin token, unversioned `/admin` routes, keyset pagination](adr/0022-admin-api-for-keys.md)
 - [0023: Rate limiting: a sliding-window counter in Redis, atomic in Lua, failing open](adr/0023-rate-limiting.md)
 - [0024: Monthly quotas: usage events in Postgres as the truth, a Redis counter to enforce](adr/0024-monthly-quotas.md)
+- [0025: Training environment: its own dependency groups, two torch builds, an enforced boundary](adr/0025-training-environment.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -90,6 +91,7 @@ Each folder has a `0000-template.md` to copy.
 - [Keyset pagination and idempotent operations](concepts/pagination-and-idempotency.md)
 - [Rate-limiting algorithms (and atomic Redis scripts)](concepts/rate-limiting-algorithms.md)
 - [Counters vs event logs (and a cache you can rebuild)](concepts/counters-vs-event-logs.md)
+- [PyTorch builds (CPU vs CUDA) and dependency isolation](concepts/pytorch-builds-and-dependency-isolation.md)
 
 ### Models
 _None yet._
@@ -103,9 +105,10 @@ _None yet._
 - [Build and run the API image](runbooks/build-and-run-the-image.md)
 - [Create, review, apply and roll back a database migration](runbooks/database-migrations.md)
 - [Issue, list and revoke API keys](runbooks/issue-and-revoke-api-keys.md)
+- [Set up the training environment](runbooks/set-up-the-training-environment.md)
 
 ### Devlog
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
 - [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)
-- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints, #42 rate limiting, #43 quotas)
+- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints, #42 rate limiting, #43 quotas, M3 issues, #53 training environment)

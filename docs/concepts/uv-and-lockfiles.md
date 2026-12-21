@@ -39,8 +39,10 @@ not part of the published package. Lexis uses:
 
 - `dev`: tooling (ruff, pyright, pytest). Installed by default because of
   `[tool.uv] default-groups = ["dev"]`.
-- `training`: torch/transformers. Opt-in with `uv sync --group training`, so the runtime and the
-  production image never pull in gigabytes of ML libraries.
+- `training`: transformers, datasets, scikit-learn… plus one of `torch-cuda` / `torch-cpu` (the same
+  torch, two builds; [details](pytorch-builds-and-dependency-isolation.md)). Opt-in with
+  `uv sync --group training --group torch-cuda`, so the runtime and the production image never pull
+  in gigabytes of ML libraries.
 
 **The src layout** puts code in `src/lexis/` instead of `lexis/` at the root. Python then can't
 accidentally import your working directory. Tests run against the *installed* package (uv installs

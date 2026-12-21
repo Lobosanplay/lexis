@@ -3,7 +3,7 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: M0, M1 and M2 complete · **M3 – Training pipeline** (next)
+> Status: M0, M1 and M2 complete · **M3 – Training pipeline** (in progress)
 
 ## M0: Project setup
 
@@ -40,7 +40,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 
 ## M3: Training pipeline (first model: sentiment)
 
-- [ ] `training/` dependency group (torch, transformers, datasets, sklearn) isolated from runtime
+- [x] `training/` dependency group (torch, transformers, datasets, sklearn) isolated from runtime (ADR 0025)
 - [ ] DVC init + remote; EN and ES sentiment datasets pinned with licences recorded
 - [ ] MLflow local tracking server in compose; run naming convention
 - [ ] Baseline (TF-IDF + logistic regression) vs multilingual transformer (small, e.g. mDeBERTa/XLM-R)

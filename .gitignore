@@ -15,6 +15,9 @@ build/
 .env.*
 !.env.example
 
+# Local caches (Hugging Face downloads: training/__init__.py)
+.cache/
+
 # ML artifacts (tracked by DVC, never git)
 /data/*
 !/data/*.dvc

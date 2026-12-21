@@ -104,7 +104,8 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Tests first (TDD)**: write a failing test, then the code, then refactor. Every behaviour
   change ships with tests. The coverage gate for `src/lexis` is **≥ 85%**. Never weaken a test
   just to make it pass.
-- **Strict typing and linting**: `ruff check`, `ruff format --check` and `pyright` (strict) must pass.
+- **Strict typing and linting**: `ruff check`, `ruff format --check` and `pyright` (strict) must pass
+  (training code: `pyright -p training`, ADR 0025).
   `# type: ignore` / `# noqa` need an inline reason.
 - **Pre-commit hooks** must pass locally: ruff, format, secret scanning, trailing whitespace.
   Never use `--no-verify`. (Sole exception: proving CI can fail, on a throwaway draft PR, see ADR 0005.)
@@ -133,6 +134,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Admin routes** (ADR 0022): under `/admin`, on the admin router (`require_admin`), never under `/v1`.
   Never return or log a secret; issue and revoke keys through the API (runbook
   `docs/runbooks/issue-and-revoke-api-keys.md`), not by editing the database.
+- **Training environment** (ADR 0025): training libraries go in the `training` group (torch in
+  `torch-cuda`/`torch-cpu`, same pinned version), never in `[project].dependencies`; a new one is also
+  added to ruff's `banned-api` and `BANNED_RUNTIME_MODULES` (a test keeps the two lists equal).
+  Training tests live in `tests/training/` (collected only when torch is installed).
 - **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
   there. Redis state that must change atomically goes in one Lua script, never read-then-write from
   Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
@@ -209,7 +214,9 @@ Added as each milestone lands. Expected shape:
 
 ```bash
 uv sync                                  # install runtime + dev deps (available now)
-uv sync --group training                 # add the training stack (available now; empty until M3)
+uv sync --group training --group torch-cuda   # training stack, GPU torch (or --group torch-cpu); ADR 0025
+uv run python -m training.env --require-gpu   # versions + device; fails without CUDA
+uv run pytest -m training && uv run pyright -p training   # training tests and types (needs the group)
 uv run pytest --cov                      # tests + coverage gate (available now; run before every PR)
 uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run pytest -m "not integration"      # no containers needed (what pre-push runs)

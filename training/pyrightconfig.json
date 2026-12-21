@@ -1,0 +1,16 @@
+{
+  "include": [
+    ".",
+    "../tests/training"
+  ],
+  "exclude": [
+    "**/__pycache__"
+  ],
+  "extraPaths": [
+    ".."
+  ],
+  "pythonVersion": "3.13",
+  "typeCheckingMode": "strict",
+  "venvPath": "..",
+  "venv": ".venv"
+}

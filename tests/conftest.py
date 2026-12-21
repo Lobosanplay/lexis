@@ -1,7 +1,8 @@
 """Shared pytest configuration and fixtures.
 
 Markers: tests are marked by folder, so `pytest -m unit` works without decorating every test
-(tests/unit/** -> unit, tests/integration/** -> integration, tests/contract/** -> contract).
+(tests/unit/** -> unit, tests/integration/** -> integration, tests/contract/** -> contract,
+tests/training/** -> training).
 
 App fixtures (ADR 0009): `settings` -> `app` -> `client`. Tests talk to the app in memory,
 with settings built in code (never from the developer's .env or shell).
@@ -21,7 +22,7 @@ from lexis.core.settings import Settings
 from lexis.main import create_app
 
 _TESTS_ROOT = Path(__file__).parent
-_FOLDER_MARKERS = {"unit", "integration", "contract"}
+_FOLDER_MARKERS = {"unit", "integration", "contract", "training"}
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

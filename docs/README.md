@@ -41,6 +41,7 @@ Each folder has a `0000-template.md` to copy.
 - [0021: Request authentication: a Bearer API key dependency on the `/v1` router](adr/0021-request-authentication.md)
 - [0022: Admin API for keys: a shared admin token, unversioned `/admin` routes, keyset pagination](adr/0022-admin-api-for-keys.md)
 - [0023: Rate limiting: a sliding-window counter in Redis, atomic in Lua, failing open](adr/0023-rate-limiting.md)
+- [0024: Monthly quotas: usage events in Postgres as the truth, a Redis counter to enforce](adr/0024-monthly-quotas.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -59,6 +60,7 @@ Each folder has a `0000-template.md` to copy.
 - [API key authentication and `GET /v1/me`](features/authentication.md)
 - [API key management (admin endpoints)](features/key-management.md)
 - [Per-key rate limiting](features/rate-limiting.md)
+- [Monthly quotas and usage recording](features/quotas-and-usage.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -87,6 +89,7 @@ Each folder has a `0000-template.md` to copy.
 - [Authentication, bearer tokens and secure-by-default routing](concepts/authentication-and-bearer-tokens.md)
 - [Keyset pagination and idempotent operations](concepts/pagination-and-idempotency.md)
 - [Rate-limiting algorithms (and atomic Redis scripts)](concepts/rate-limiting-algorithms.md)
+- [Counters vs event logs (and a cache you can rebuild)](concepts/counters-vs-event-logs.md)
 
 ### Models
 _None yet._
@@ -105,4 +108,4 @@ _None yet._
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
 - [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)
-- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints, #42 rate limiting)
+- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints, #42 rate limiting, #43 quotas)

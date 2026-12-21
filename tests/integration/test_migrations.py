@@ -160,3 +160,12 @@ async def test_a_key_rate_limit_must_be_positive(db_session: AsyncSession) -> No
 
     with pytest.raises(IntegrityError, match="ck_api_keys_rate_limit_positive"):
         await db_session.flush()
+
+
+async def test_a_key_monthly_quota_must_be_positive(db_session: AsyncSession) -> None:
+    key = _key()
+    key.monthly_quota = 0
+    db_session.add(key)
+
+    with pytest.raises(IntegrityError, match="ck_api_keys_monthly_quota_positive"):
+        await db_session.flush()

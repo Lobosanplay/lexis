@@ -29,6 +29,7 @@ from lexis.core.settings import Settings
 from lexis.db.engine import create_engine
 from lexis.db.migrate import head_revision
 from lexis.db.session import make_sessionmaker
+from lexis.quota.store import QuotaStore
 from lexis.ratelimit.limiter import RateLimiter, connect_redis
 
 
@@ -78,6 +79,7 @@ def create_app(
     redis = connect_redis(settings.redis_dsn(), timeout_s=settings.redis_timeout_s)
     app.state.redis = redis
     app.state.rate_limiter = RateLimiter(redis)
+    app.state.quota_store = QuotaStore(redis)
     app.state.readiness_checks = list(
         readiness_checks
         if readiness_checks is not None

@@ -102,6 +102,13 @@ used to probe keys. See [authentication](authentication.md).
 `RateLimit` and `RateLimit-Policy` headers show the quota (see [rate limiting](rate-limiting.md)).
 Requests rejected this way don't count, so waiting `Retry-After` is always enough.
 
+### QUOTA_EXCEEDED
+
+429. The API key has used its monthly quota of texts, or this request's batch doesn't fit in what's
+left (batches are all or nothing). `Retry-After` is the number of seconds until the quota resets at
+the start of the next UTC month; `detail` gives the reset time. `GET /v1/me` shows the current usage
+(see [quotas and usage](quotas-and-usage.md)).
+
 ### HTTP_ERROR
 
 Any other HTTP error status without a dedicated code yet. Check `status` and `title`.

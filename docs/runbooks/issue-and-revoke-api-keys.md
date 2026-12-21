@@ -40,8 +40,9 @@
    them in the shell: `ID=<id>` and `KEY=<key>` (don't put the key in shell history on shared machines).
 
    Optional: `"rate_limit": 600` gives the key its own requests-per-window limit instead of
-   `LEXIS_RATE_LIMIT_REQUESTS` ([rate limiting](../features/rate-limiting.md)). It can't be changed
-   later; issue a new key for a different limit.
+   `LEXIS_RATE_LIMIT_REQUESTS` ([rate limiting](../features/rate-limiting.md)), and
+   `"monthly_quota": 250000` its own texts per month instead of `LEXIS_QUOTA_TEXTS_PER_MONTH`
+   ([quotas](../features/quotas-and-usage.md)). Neither can be changed later; issue a new key instead.
 
 2. **List keys** (newest first; revoked ones included):
 

@@ -91,7 +91,7 @@ async def test_me_describes_the_calling_key(
     assert body["name"] == "playground"
     assert datetime.fromisoformat(body["created_at"]).tzinfo is not None
     assert body["last_used_at"] is not None  # this request counted as a use
-    assert set(body) == {"id", "name", "created_at", "last_used_at"}
+    assert set(body) == {"id", "name", "created_at", "last_used_at", "quota"}  # quota: #43
 
 
 async def test_the_scheme_is_case_insensitive(

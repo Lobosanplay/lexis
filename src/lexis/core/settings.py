@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     # Requests per key per sliding window (ADR 0023). A key's own `rate_limit` overrides it.
     rate_limit_requests: int = Field(default=60, ge=1, le=100_000)
     rate_limit_window_s: int = Field(default=60, ge=1, le=86_400)
+    # Texts per key per UTC calendar month (ADR 0024). A key's own `monthly_quota` overrides it.
+    quota_texts_per_month: int = Field(default=10_000, ge=1, le=100_000_000)
 
     @model_validator(mode="after")
     def _require_credentials(self) -> Self:

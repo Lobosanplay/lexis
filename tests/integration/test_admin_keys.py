@@ -54,9 +54,11 @@ async def test_create_returns_the_key_once_and_it_works(
         "last_used_at",
         "revoked_at",
         "rate_limit",
+        "monthly_quota",
         "key",
     }
     assert body["rate_limit"] is None  # the default from settings applies
+    assert body["monthly_quota"] is None
     assert body["name"] == "playground"  # trimmed
     assert body["key"].startswith(f"lx_{body['id']}_")
     assert (body["last_used_at"], body["revoked_at"]) == (None, None)
@@ -90,6 +92,8 @@ async def test_only_the_hash_is_stored(
         {"name": "ok", "rate_limit": 0},
         {"name": "ok", "rate_limit": 100_001},
         {"name": "ok", "rate_limit": 1.5},
+        {"name": "ok", "monthly_quota": 0},
+        {"name": "ok", "monthly_quota": 100_000_001},
     ],
 )
 async def test_invalid_names_are_rejected(
@@ -112,7 +116,15 @@ async def test_the_list_never_contains_secrets_or_hashes(
 
     assert listed.status_code == 200
     [item] = listed.json()["items"]
-    assert set(item) == {"id", "name", "created_at", "last_used_at", "revoked_at", "rate_limit"}
+    assert set(item) == {
+        "id",
+        "name",
+        "created_at",
+        "last_used_at",
+        "revoked_at",
+        "rate_limit",
+        "monthly_quota",
+    }
     assert plaintext.split("_")[2] not in listed.text
 
 
@@ -285,3 +297,17 @@ async def test_a_key_can_be_created_with_its_own_rate_limit(
     assert created["rate_limit"] == 600
     [listed] = (await client.get("/admin/keys", headers=admin)).json()["items"]
     assert listed["rate_limit"] == 600
+
+
+async def test_a_key_can_be_created_with_its_own_monthly_quota(
+    client: AsyncClient, admin: dict[str, str]
+) -> None:
+    created = (
+        await client.post(
+            "/admin/keys", json={"name": "big-batch", "monthly_quota": 250_000}, headers=admin
+        )
+    ).json()
+
+    assert created["monthly_quota"] == 250_000
+    [listed] = (await client.get("/admin/keys", headers=admin)).json()["items"]
+    assert listed["monthly_quota"] == 250_000

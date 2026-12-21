@@ -52,6 +52,7 @@ _KEY_EXAMPLE: dict[str, Any] = {
     "last_used_at": "2026-12-21T16:42:09Z",
     "revoked_at": None,
     "rate_limit": None,
+    "monthly_quota": None,
 }
 
 
@@ -67,6 +68,13 @@ class CreateKeyRequest(BaseModel):
         le=100_000,
         description="Requests per rate-limit window for this key; omit for the server default",
         examples=[600],
+    )
+    monthly_quota: int | None = Field(
+        default=None,
+        ge=1,
+        le=100_000_000,
+        description="Texts per UTC month for this key; omit for the server default",
+        examples=[250_000],
     )
 
 
@@ -88,6 +96,9 @@ class AdminKey(BaseModel):
     rate_limit: int | None = Field(
         default=None, description="Own requests-per-window limit; null = the server default"
     )
+    monthly_quota: int | None = Field(
+        default=None, description="Own texts-per-month quota; null = the server default"
+    )
 
     @classmethod
     def of(cls, key: ApiKey) -> "AdminKey":
@@ -98,6 +109,7 @@ class AdminKey(BaseModel):
             last_used_at=key.last_used_at,
             revoked_at=key.revoked_at,
             rate_limit=key.rate_limit,
+            monthly_quota=key.monthly_quota,
         )
 
 
@@ -154,6 +166,7 @@ async def create_key(
         name=body.name,
         secret_hash=hash_secret(settings.api_key_pepper_secret(), new.public_id, new.secret),
         rate_limit=body.rate_limit,
+        monthly_quota=body.monthly_quota,
     )
     await session.commit()
     log.info("api_key_created", api_key_id=stored.public_id, name=stored.name)

@@ -172,7 +172,7 @@
           "account"
         ],
         "summary": "Describe the calling API key",
-        "description": "Which API key is this? Useful to check a key works before calling the models.\n\nNever returns the secret, which isn't stored anywhere.",
+        "description": "Which API key is this, and how much of its monthly quota is left?\n\nUseful to check a key works before calling the models; calling it charges nothing. Never\nreturns the secret, which isn't stored anywhere.",
         "operationId": "me",
         "responses": {
           "200": {
@@ -189,7 +189,13 @@
                       "id": "3hQ8kZp1VbT9wXcR",
                       "name": "playground",
                       "created_at": "2026-12-21T10:15:00Z",
-                      "last_used_at": "2026-12-21T16:42:09Z"
+                      "last_used_at": "2026-12-21T16:42:09Z",
+                      "quota": {
+                        "limit": 10000,
+                        "used": 1234,
+                        "remaining": 8766,
+                        "resets_at": "2027-01-01T00:00:00Z"
+                      }
                     }
                   }
                 }
@@ -860,6 +866,18 @@
             ],
             "title": "Rate Limit",
             "description": "Own requests-per-window limit; null = the server default"
+          },
+          "monthly_quota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Quota",
+            "description": "Own texts-per-month quota; null = the server default"
           }
         },
         "type": "object",
@@ -932,6 +950,23 @@
             "examples": [
               600
             ]
+          },
+          "monthly_quota": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Quota",
+            "description": "Texts per UTC month for this key; omit for the server default",
+            "examples": [
+              250000
+            ]
           }
         },
         "additionalProperties": false,
@@ -994,6 +1029,18 @@
             "title": "Rate Limit",
             "description": "Own requests-per-window limit; null = the server default"
           },
+          "monthly_quota": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Quota",
+            "description": "Own texts-per-month quota; null = the server default"
+          },
           "key": {
             "type": "string",
             "title": "Key",
@@ -1019,6 +1066,7 @@
           "METHOD_NOT_ALLOWED",
           "PAYLOAD_TOO_LARGE",
           "RATE_LIMITED",
+          "QUOTA_EXCEEDED",
           "HTTP_ERROR",
           "INTERNAL_ERROR"
         ],
@@ -1140,6 +1188,9 @@
             ],
             "title": "Last Used At",
             "description": "Last authenticated use, updated at most every LEXIS_API_KEY_LAST_USED_INTERVAL_S seconds"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/Quota"
           }
         },
         "type": "object",
@@ -1147,7 +1198,8 @@
           "id",
           "name",
           "created_at",
-          "last_used_at"
+          "last_used_at",
+          "quota"
         ],
         "title": "MeResponse"
       },
@@ -1209,6 +1261,39 @@
         ],
         "title": "ProblemDetails",
         "description": "RFC 9457 Problem Details with Lexis extension members `code`, `request_id`, `errors`."
+      },
+      "Quota": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "description": "Texts this key may process per UTC calendar month"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used",
+            "description": "Texts successfully processed this month"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining",
+            "description": "`limit - used`, never below 0"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At",
+            "description": "Start of the next UTC month, when `used` resets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "used",
+          "remaining",
+          "resets_at"
+        ],
+        "title": "Quota"
       },
       "ReadinessResponse": {
         "properties": {

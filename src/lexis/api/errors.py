@@ -34,6 +34,7 @@ class ErrorCode(StrEnum):
     METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED"
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     RATE_LIMITED = "RATE_LIMITED"
+    QUOTA_EXCEEDED = "QUOTA_EXCEEDED"
     HTTP_ERROR = "HTTP_ERROR"
     INTERNAL_ERROR = "INTERNAL_ERROR"
 
@@ -112,6 +113,19 @@ class RateLimitedError(LexisError):
 
     def response_headers(self) -> Mapping[str, str]:
         return self._headers
+
+
+class QuotaExceededError(LexisError):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = ErrorCode.QUOTA_EXCEEDED
+    title = "Too Many Requests"
+
+    def __init__(self, detail: str, retry_after_s: int) -> None:
+        super().__init__(detail)
+        self.retry_after_s = retry_after_s  # until the month ends
+
+    def response_headers(self) -> Mapping[str, str]:
+        return {"Retry-After": str(self.retry_after_s)}
 
 
 class NotFoundError(LexisError):
@@ -357,6 +371,28 @@ RATE_LIMIT_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
                 status.HTTP_429_TOO_MANY_REQUESTS,
                 ErrorCode.RATE_LIMITED,
                 _RATE_LIMITED_EXAMPLE_DETAIL,
+            ),
+        ),
+        "headers": {
+            "Retry-After": _header_doc("Seconds to wait before retrying (at least 1)", 12),
+            **RATE_LIMIT_HEADERS,
+        },
+    },
+}
+
+
+# Routes that process texts (M4: /v1/classify/...) charge the monthly quota (ADR 0024).
+QUOTA_ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        **_problem_response_doc(
+            "Over the key's monthly quota of texts (`QUOTA_EXCEEDED`), or over its rate limit "
+            "(`RATE_LIMITED`); retry after `Retry-After` seconds",
+            "Monthly quota exceeded",
+            _problem_example(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                ErrorCode.QUOTA_EXCEEDED,
+                "Monthly quota exceeded: 9998 of 10000 texts used; this request needs 5. "
+                "The quota resets at 2027-02-01T00:00:00Z.",
             ),
         ),
         "headers": {

@@ -25,8 +25,8 @@ def test_migrations_ship_inside_the_package() -> None:
     )
 
 
-def test_head_is_the_rate_limit_column() -> None:
-    assert migrate.head_revision() == "0002"
+def test_head_is_the_monthly_quota_column() -> None:
+    assert migrate.head_revision() == "0003"
 
 
 def test_config_points_at_the_packaged_scripts_and_carries_the_url() -> None:

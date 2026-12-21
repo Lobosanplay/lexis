@@ -3,7 +3,7 @@
 Milestones are worked Kanban-style. Each checkbox becomes a GitHub Issue (see `AGENTS.md` §5).
 Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9).
 
-> Status: M0 and M1 complete · **M2 – Data layer, auth & quotas** (next)
+> Status: M0, M1 and M2 complete · **M3 – Training pipeline** (next)
 
 ## M0: Project setup
 
@@ -35,8 +35,8 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] Auth dependency: `Authorization: Bearer lx_…` → key principal, `GET /v1/me` (ADR 0021)
 - [x] Admin endpoints: create / list / revoke keys (admin token, ADR 0022)
 - [x] Rate limiting per key in Redis (sliding window) with `429` + `Retry-After` (ADR 0023)
-- [ ] Monthly quotas per key + usage recording
-- [ ] Integration tests with real Postgres/Redis (testcontainers or compose)
+- [x] Monthly quotas per key + usage recording (ADR 0024)
+- [x] Integration tests with real Postgres/Redis (compose, in CI since ADR 0012)
 
 ## M3: Training pipeline (first model: sentiment)
 

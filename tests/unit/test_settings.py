@@ -291,11 +291,12 @@ def test_the_admin_token_is_hidden(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("minimal_env")
-def test_rate_limit_defaults_to_60_requests_a_minute() -> None:
+def test_rate_limit_and_quota_defaults() -> None:
     settings = Settings()
 
     assert (settings.rate_limit_requests, settings.rate_limit_window_s) == (60, 60)
     assert settings.redis_timeout_s == 0.25
+    assert settings.quota_texts_per_month == 10_000
 
 
 @pytest.mark.usefixtures("minimal_env")
@@ -308,6 +309,8 @@ def test_rate_limit_defaults_to_60_requests_a_minute() -> None:
         ("LEXIS_RATE_LIMIT_WINDOW_S", "86401"),
         ("LEXIS_REDIS_TIMEOUT_S", "0"),
         ("LEXIS_REDIS_TIMEOUT_S", "11"),
+        ("LEXIS_QUOTA_TEXTS_PER_MONTH", "0"),
+        ("LEXIS_QUOTA_TEXTS_PER_MONTH", "100000001"),
     ],
 )
 def test_rate_limit_settings_are_bounded(

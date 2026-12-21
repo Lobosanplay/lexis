@@ -30,6 +30,7 @@ from lexis.db import migrate
 from lexis.db.engine import async_database_url
 from lexis.db.session import get_session
 from lexis.main import create_app
+from lexis.quota.store import QuotaStore
 from lexis.ratelimit.limiter import RateLimiter
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -174,6 +175,8 @@ async def redis_client(settings: Settings) -> AsyncIterator[Redis]:
 def rate_limit_prefix() -> str:
     """A key prefix of its own per test, so tests never share counters or touch dev data.
 
+    Also used by the quota counters (#43): their keys end in a month, never a window number.
+
     No cleanup: every counter expires after two windows of real time (tested), whatever the
     fake clock says.
     """
@@ -183,3 +186,9 @@ def rate_limit_prefix() -> str:
 @pytest.fixture
 def rate_limiter(redis_client: Redis, clock: FakeClock, rate_limit_prefix: str) -> RateLimiter:
     return RateLimiter(redis_client, clock=clock, prefix=rate_limit_prefix)
+
+
+@pytest.fixture
+def quota_store(redis_client: Redis, clock: FakeClock, rate_limit_prefix: str) -> QuotaStore:
+    """Quota counters on the fake clock, under the test's own prefix (issue #43)."""
+    return QuotaStore(redis_client, clock=clock, prefix=rate_limit_prefix)

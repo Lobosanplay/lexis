@@ -136,6 +136,11 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
   there. Redis state that must change atomically goes in one Lua script, never read-then-write from
   Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
+- **Quotas** (ADR 0024): every endpoint that processes texts wraps the work in
+  `async with quota.charge(texts=n)` (`quota: QuotaDep`) and documents `QUOTA_ERROR_RESPONSES`.
+  `usage_events` is the source of truth; never update or delete its rows. Decisions that depend on
+  time boundaries (rate-limit windows, quota months) take a `Clock` (`lexis.core.clock`) so tests can
+  move time.
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow

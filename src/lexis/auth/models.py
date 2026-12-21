@@ -27,7 +27,10 @@ class ApiKey(Base):
     """A client credential. Keys are revoked, never deleted, so usage history stays intact."""
 
     __tablename__ = "api_keys"
-    __table_args__ = (CheckConstraint("rate_limit > 0", name="rate_limit_positive"),)
+    __table_args__ = (
+        CheckConstraint("rate_limit > 0", name="rate_limit_positive"),
+        CheckConstraint("monthly_quota > 0", name="monthly_quota_positive"),
+    )
 
     # Internal only: never shown to clients (they see `public_id`).
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -41,6 +44,8 @@ class ApiKey(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Requests per rate-limit window for this key; NULL = LEXIS_RATE_LIMIT_REQUESTS (ADR 0023).
     rate_limit: Mapped[int | None]
+    # Texts per UTC month for this key; NULL = LEXIS_QUOTA_TEXTS_PER_MONTH (ADR 0024).
+    monthly_quota: Mapped[int | None]
 
 
 class UsageEvent(Base):

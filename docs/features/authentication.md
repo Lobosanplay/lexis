@@ -33,7 +33,8 @@ open.
  "created_at": "2026-12-21T17:10:46.970121Z", "last_used_at": "2026-12-21T17:10:53.464981Z"}
 ```
 
-`id` is the key's public id. The internal row id and the secret are never returned.
+`id` is the key's public id. The internal row id and the secret are never returned. Since #43 the
+response also has a `quota` object ([quotas and usage](quotas-and-usage.md)).
 
 Without a valid key (real output):
 

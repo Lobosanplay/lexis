@@ -47,6 +47,7 @@ class Principal:
     created_at: datetime
     last_used_at: datetime | None
     rate_limit: int | None  # requests per window; None = the default from settings (ADR 0023)
+    monthly_quota: int | None  # texts per UTC month; None = the default from settings (ADR 0024)
 
 
 def _reject(reason: FailureReason) -> UnauthorizedError:
@@ -91,6 +92,7 @@ async def get_principal(
         created_at=stored.created_at,
         last_used_at=last_used_at,
         rate_limit=stored.rate_limit,
+        monthly_quota=stored.monthly_quota,
     )
 
 

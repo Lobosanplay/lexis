@@ -16,8 +16,6 @@ Redis unavailable: `hit` returns None and the caller serves the request (fail op
 """
 
 import math
-import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import cast
 
@@ -29,14 +27,9 @@ from redis.asyncio.retry import Retry
 from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
 
+from lexis.core.clock import Clock, system_clock
+
 log = structlog.get_logger("lexis.ratelimit")
-
-Clock = Callable[[], int]
-"""Current Unix time in milliseconds. Tests pass a controllable one."""
-
-
-def system_clock() -> int:
-    return time.time_ns() // 1_000_000
 
 
 def connect_redis(dsn: SecretStr, *, timeout_s: float) -> Redis:

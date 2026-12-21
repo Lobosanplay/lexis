@@ -20,12 +20,13 @@ Operators create, list and revoke API keys over HTTP, with the admin token. Proc
 
 | Method and path | Success | Errors |
 | --- | --- | --- |
-| `POST /admin/keys` `{"name": "...", "rate_limit": 600}` | `201` key + `key` (shown once), `Cache-Control: no-store` | 401, 422 (name 1–100 chars after trimming; `rate_limit` optional, 1–100000; unknown fields rejected) |
+| `POST /admin/keys` `{"name": "...", "rate_limit": 600, "monthly_quota": 250000}` | `201` key + `key` (shown once), `Cache-Control: no-store` | 401, 422 (name 1–100 chars after trimming; `rate_limit` optional, 1–100000; `monthly_quota` optional, 1–100000000; unknown fields rejected) |
 | `GET /admin/keys?limit=&cursor=` | `200` `{"items": [...], "next_cursor": ...}` | 401, 422 (`limit` 1–200, `cursor` an existing key id) |
 | `POST /admin/keys/{key_id}/revoke` | `200` the key with `revoked_at` | 401, 404 (`NOT_FOUND`), 422 (id format) |
 
 Items: `id` (public id), `name`, `created_at`, `last_used_at` (±5 min), `revoked_at`, `rate_limit` (`null` =
-the server default; #42, [rate limiting](rate-limiting.md)). Never the secret or the hash. Real responses are in the runbook.
+the server default; #42, [rate limiting](rate-limiting.md)), `monthly_quota` (`null` = the server
+default; #43, [quotas](quotas-and-usage.md)). Never the secret or the hash. Real responses are in the runbook.
 
 OpenAPI: security scheme `AdminToken`, separate from the clients' `ApiKey`.
 

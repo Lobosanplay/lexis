@@ -126,6 +126,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Schema changes** (ADR 0019): only through a reviewed migration in `src/lexis/migrations/versions/`
   with a working `downgrade()`; new model modules are imported in `lexis/db/models.py`. Never migrate on
   app startup. Follow `docs/runbooks/database-migrations.md`.
+- **Authentication** (ADR 0021): every `/v1` route is authenticated by the router-level dependency;
+  never add a public route under `/v1`. Endpoints that need the caller take `principal: PrincipalDep`.
+  Routes declare full paths (`/v1/...`) and routers have **no `prefix`**, or access logs lose the
+  template (bug 0005).
 - **Public API contract** (ADR 0016): `docs/api/openapi.json` is committed; any schema change fails
   `tests/contract/test_openapi_snapshot.py` until regenerated. Every operation needs tags, a summary, a
   docstring, named responses and examples (`tests/contract/test_openapi_rules.py`). Follow

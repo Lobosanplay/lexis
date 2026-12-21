@@ -38,18 +38,23 @@ Each folder has a `0000-template.md` to copy.
 - [0018: Data access: async SQLAlchemy ORM, repositories, explicit commits, transactional tests](adr/0018-data-access-design.md)
 - [0019: Schema migrations: Alembic inside the package, applied explicitly, checked by `/ready`](adr/0019-schema-migrations.md)
 - [0020: API key format (prefix, public id, secret, checksum) and HMAC-SHA256 hashing with a pepper](adr/0020-api-key-format-and-hashing.md)
+- [0021: Request authentication: a Bearer API key dependency on the `/v1` router](adr/0021-request-authentication.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
 - [0002: httpx logs every request's full URL (including query strings) at INFO](bugs/0002-httpx-logs-full-urls-with-query-strings.md)
 - [0003: `RUN --mount=type=bind` can't read build-context files under rootless Podman on SELinux](bugs/0003-selinux-blocks-bind-mounts-in-podman-build.md)
 - [0004: A settings validation error printed secret values (passwords, the pepper) in plain text](bugs/0004-settings-errors-print-secret-values.md)
+- [0005: Access logs recorded `/me` instead of `/v1/me` for routes under a prefixed router](bugs/0005-access-log-route-misses-router-prefix.md)
+- [0006: Coverage reported code after a database `await` as never executed](bugs/0006-coverage-misses-code-after-database-awaits.md)
+- [0007: The test `db_session` expired objects on commit; the app's sessions don't](bugs/0007-test-session-expires-on-commit-unlike-the-app.md)
 
 ### Features
 - [Health (liveness) and readiness probes](features/health-and-readiness.md)
 - [Error responses (Problem Details) and request IDs](features/errors.md)
 - [Structured logging and request correlation](features/logging.md)
 - [Input limits](features/input-limits.md)
+- [API key authentication and `GET /v1/me`](features/authentication.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -75,6 +80,7 @@ Each folder has a `0000-template.md` to copy.
 - [Isolating database tests with transactions and savepoints](concepts/database-test-isolation.md)
 - [Schema migrations, drift, and changing a live database](concepts/schema-migrations.md)
 - [Hashing passwords vs tokens, peppers, checksums and timing attacks](concepts/token-hashing-peppers-and-timing-attacks.md)
+- [Authentication, bearer tokens and secure-by-default routing](concepts/authentication-and-bearer-tokens.md)
 
 ### Models
 _None yet._
@@ -92,4 +98,4 @@ _None yet._
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
 - [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)
-- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format)
+- [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication)

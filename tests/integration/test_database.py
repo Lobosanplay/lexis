@@ -47,6 +47,16 @@ async def test_a_rollback_in_the_code_under_test_keeps_earlier_committed_data(
     assert await notes.count() == 1
 
 
+async def test_the_test_session_is_configured_like_the_apps(
+    db_session: AsyncSession, app: FastAPI
+) -> None:
+    # The fixture builds its own session (it must bind to the test transaction); keep the
+    # options that change behaviour identical to production's.
+    production = app.state.sessionmaker.kw
+
+    assert db_session.sync_session.expire_on_commit is production["expire_on_commit"]
+
+
 async def test_repositories_flush_without_committing(db_session: AsyncSession) -> None:
     note = await NoteRepository(db_session).add("flushed")
 

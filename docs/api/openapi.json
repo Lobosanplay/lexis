@@ -165,6 +165,90 @@
           }
         }
       }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Describe the calling API key",
+        "description": "Which API key is this? Useful to check a key works before calling the models.\n\nNever returns the secret, which isn't stored anywhere.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "The key that authenticated this request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                },
+                "examples": {
+                  "default": {
+                    "summary": "A key",
+                    "value": {
+                      "id": "3hQ8kZp1VbT9wXcR",
+                      "name": "playground",
+                      "created_at": "2026-12-21T10:15:00Z",
+                      "last_used_at": "2026-12-21T16:42:09Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error. No internals are returned; quote the request_id.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "internal_error": {
+                    "summary": "Unhandled server error",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#internal_error",
+                      "title": "Internal Server Error",
+                      "status": 500,
+                      "detail": "An unexpected error occurred. Quote the request_id when reporting it.",
+                      "code": "INTERNAL_ERROR",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, malformed, unknown or revoked API key (all answered alike)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "No valid API key",
+                    "value": {
+                      "type": "https://github.com/Lobosanplay/lexis/blob/main/docs/features/errors.md#unauthorized",
+                      "title": "Unauthorized",
+                      "status": 401,
+                      "detail": "A valid API key is required: send `Authorization: Bearer lx_...`.",
+                      "code": "UNAUTHORIZED",
+                      "request_id": "3f9c2a7e5b1d4c8e9a0b6d2f4e8c1a7b"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -206,6 +290,7 @@
         "type": "string",
         "enum": [
           "BAD_REQUEST",
+          "UNAUTHORIZED",
           "VALIDATION_ERROR",
           "NOT_FOUND",
           "METHOD_NOT_ALLOWED",
@@ -273,6 +358,46 @@
           "uptime_s"
         ],
         "title": "HealthResponse"
+      },
+      "MeResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The key's public id (the part after `lx_`)"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Label given when the key was created"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At",
+            "description": "Last authenticated use, updated at most every LEXIS_API_KEY_LAST_USED_INTERVAL_S seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "last_used_at"
+        ],
+        "title": "MeResponse"
       },
       "ProblemDetails": {
         "properties": {
@@ -358,12 +483,24 @@
         ],
         "title": "ReadinessResponse"
       }
+    },
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "http",
+        "description": "A Lexis API key: `Authorization: Bearer lx_...`.",
+        "scheme": "bearer",
+        "bearerFormat": "lx_<public id>_<secret>"
+      }
     }
   },
   "tags": [
     {
       "name": "probes",
       "description": "Liveness and readiness for orchestrators (compose, Fly.io). Not versioned."
+    },
+    {
+      "name": "account",
+      "description": "The calling API key. Every /v1 request needs `Authorization: Bearer lx_...`."
     }
   ],
   "externalDocs": {

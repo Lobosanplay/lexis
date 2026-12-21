@@ -32,6 +32,11 @@ TAGS: list[dict[str, Any]] = [
         "name": "probes",
         "description": "Liveness and readiness for orchestrators (compose, Fly.io). Not versioned.",
     },
+    {
+        "name": "account",
+        "description": "The calling API key. "
+        "Every /v1 request needs `Authorization: Bearer lx_...`.",
+    },
 ]
 
 LICENSE: dict[str, str] = {"name": "MIT", "identifier": "MIT"}

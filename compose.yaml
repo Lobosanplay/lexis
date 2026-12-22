@@ -5,8 +5,9 @@
 # Profiles (not started by default):
 #   app            – the API built from the Containerfile: podman compose --profile app up -d --wait
 #                    (runbook: docs/runbooks/build-and-run-the-image.md)
+#   mlops          – MLflow experiment tracking on 127.0.0.1:5000: podman compose --profile mlops up -d --wait
+#                    (runbook: docs/runbooks/track-experiments-with-mlflow.md, ADR 0027)
 # Planned profiles (added in their milestones):
-#   mlflow         – experiment tracking (M3)
 #   observability  – Prometheus, Grafana, tracing backend (M8)
 
 name: lexis
@@ -95,6 +96,51 @@ services:
       start_period: 10s
     mem_limit: 512m
 
+  mlflow:
+    # Training only (ADR 0027): the API never talks to it, so it has its own profile.
+    profiles: [mlops]
+    # Tag for humans, digest for the exact bytes (the tag could be re-pushed).
+    image: ghcr.io/mlflow/mlflow:v3.18.1@sha256:1e80413dc811c16a74a67d32092e144cd45b76bfb4fbabee23ea0d454b180607
+    restart: unless-stopped
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      # Runs and metrics in SQLite, uploaded files next to it; both in the volume.
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      # Clients upload artifacts over HTTP: they never need a path on this disk.
+      - --serve-artifacts
+      # Host headers it answers (DNS-rebinding protection): loopback from the host, by name inside.
+      - --allowed-hosts=127.0.0.1:5000,localhost:5000,mlflow:5000
+    environment:
+      # Background job workers for MLflow's GenAI features (prompt optimisation, scorers), which
+      # Lexis doesn't use: on by default, they took ~1 GB in 8 processes and hit the memory limit.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - mlflowdata:/mlflow
+    # Same hardening as the API, except the user: the image runs as root, and a non-root user
+    # couldn't write a fresh named volume (owned by root) in both Docker and Podman.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # No curl or wget in the image; Python is there.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    mem_limit: 512m
+
 volumes:
   pgdata:
   redisdata:
+  mlflowdata:

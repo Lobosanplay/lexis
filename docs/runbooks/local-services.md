@@ -31,6 +31,7 @@ from the repo root). Real environment variables override it. Every variable is d
 | Logs | `podman compose logs -f postgres` |
 | Status | `podman compose ps` |
 | Also run the API as a container | `podman compose --profile app up -d --wait --build` ([runbook](build-and-run-the-image.md)) |
+| Also run MLflow (training) | `podman compose --profile mlops up -d --wait` ([runbook](track-experiments-with-mlflow.md)) |
 
 ## Connect
 

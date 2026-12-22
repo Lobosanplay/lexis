@@ -44,6 +44,11 @@ dev = [
 training = [
     "accelerate>=1.16.0",
     "datasets>=5.2.0",
+    # MLflow client only (no server; that's the compose `mlops` service, ADR 0027). Exact pin:
+    # 3.18.2 and 3.19.0 are under 7 days old; keep it equal to the server image's version.
+    "mlflow-skinny==3.18.1",
+    # training/tracking.py reads dvc.lock. Also in dev (tests), but training code mustn't rely on it.
+    "pyyaml>=6.0.5",
     # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
     "onnx==1.23.2",
     "scikit-learn>=1.10.0",
@@ -112,6 +117,7 @@ ban-relative-imports = "parents"
 "sklearn".msg = "Runtime must not import scikit-learn: training only (ADR 0025)."
 "accelerate".msg = "Runtime must not import accelerate: training only (ADR 0025)."
 "onnx".msg = "Runtime must not import onnx (the exporter); use onnxruntime (ADR 0025)."
+"mlflow".msg = "Runtime must not import mlflow: experiment tracking is training only (ADR 0027)."
 
 # --- Type checking (ADR 0002) ---------------------------------------------------------
 [tool.pyright]
@@ -132,7 +138,7 @@ addopts = ["--strict-markers", "--strict-config", "-ra"]
 filterwarnings = ["error"]
 markers = [
     "unit: fast, isolated tests with no external services",
-    "integration: tests that need real services (Postgres, Redis) from compose",
+    "integration: tests that need real services (Postgres, Redis, MLflow) from compose",
     "contract: tests that check the public API contract (OpenAPI schema, error envelope)",
     "training: tests that need the training group (torch etc.); skipped without it",
 ]

@@ -82,10 +82,19 @@ jobs:
           enable-cache: true
           cache-python: true
       - run: uv sync --locked --group training --group torch-cpu
+      # A real tracking server for tests/training/test_tracking_server.py (ADR 0027). compose
+      # interpolates the whole file, so the other services' required variables must be set too.
+      - run: cp .env.example .env
+      - run: docker compose --profile mlops up -d --wait --wait-timeout 180 mlflow
       # --no-sync: keep exactly the environment installed above.
       - run: uv run --frozen --no-sync python -m training.env
       - run: uv run --frozen --no-sync pyright -p training
       - run: uv run --frozen --no-sync pytest -m training --cov=training --cov-report=term-missing
+      - name: MLflow logs on failure
+        if: failure()
+        run: docker compose --profile mlops logs --no-color mlflow
+      - if: always()
+        run: docker compose --profile mlops down -v
 
   test:
     name: test (pytest + coverage)

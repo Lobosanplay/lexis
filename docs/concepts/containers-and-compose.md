@@ -23,7 +23,7 @@ disposable and resettable, without touching the system.
 | **Port publishing** | Maps a host port to a container port | `127.0.0.1:5432 → 5432` |
 | **Healthcheck** | Command run inside the container to say "ready", not just "started" | `pg_isready` |
 | **Compose project** | All services in `compose.yaml`, namespaced by `name:` | `lexis` |
-| **Profile** | Optional group of services, started only when asked | `mlflow`, `observability` (later) |
+| **Profile** | Optional group of services, started only when asked | `app`, `mlops` (MLflow), `observability` (later) |
 
 **Lifecycle commands** and what happens to data:
 

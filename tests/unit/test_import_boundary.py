@@ -25,6 +25,7 @@ BANNED_RUNTIME_MODULES = (
     "sklearn",
     "accelerate",
     "onnx",
+    "mlflow",
     "training",
 )
 # The same libraries by distribution name (`sklearn` is installed as `scikit-learn`).
@@ -35,6 +36,7 @@ BANNED_RUNTIME_DISTRIBUTIONS = {
     "scikit-learn",
     "accelerate",
     "onnx",
+    "mlflow-skinny",
 }
 
 # Imports every runtime module, not just the package: `import lexis` alone loads only

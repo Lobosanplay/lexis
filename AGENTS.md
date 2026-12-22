@@ -141,6 +141,10 @@ create releases or change repo settings unless the owner explicitly asks for tha
 - **Training data** (ADR 0026): through DVC stages in `dvc.yaml`, pinned to an upstream revision with a
   SHA-256 per file and checked by `prepare`; never committed to git, never re-published. A new dataset
   needs a licence check, an ADR and a data card in `docs/data/`.
+- **Experiment tracking** (ADR 0027): every training run starts with `training.tracking.start_run`
+  (it names the run `<task>-<model>-<UTC time>-<commit>[-dirty]` and logs git, data version and config);
+  never `mlflow.start_run` directly. Results that are kept (model cards) come from runs without `-dirty`.
+  The MLflow image tag and the `mlflow-skinny` pin move together.
 - **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
   there. Redis state that must change atomically goes in one Lua script, never read-then-write from
   Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
@@ -223,6 +227,7 @@ uv run python -m training.env --require-gpu   # versions + device; fails without
 uv run pytest -m training && uv run pyright -p training   # training tests and types (needs the group)
 uv sync --group training --group torch-cuda --group data   # + DVC (ADR 0026)
 uv run dvc pull || uv run dvc repro      # get the training data (runbook: fetch-and-rebuild-the-data)
+podman compose --profile mlops up -d --wait   # + MLflow on http://127.0.0.1:5000 (runbook: track-experiments-with-mlflow)
 uv run pytest --cov                      # tests + coverage gate (available now; run before every PR)
 uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run pytest -m "not integration"      # no containers needed (what pre-push runs)

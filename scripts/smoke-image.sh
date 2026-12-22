@@ -49,10 +49,10 @@ if exec_api python -c "import pytest" >/dev/null 2>&1; then fail "dev dependency
 pass "no dev dependencies (pytest absent)"
 
 # The runtime/training boundary (ADR 0025): none of the training stack may reach the image.
-for module in torch transformers datasets sklearn accelerate onnx training; do
+for module in torch transformers datasets sklearn accelerate onnx mlflow training; do
   if exec_api python -c "import $module" >/dev/null 2>&1; then fail "training module $module is importable"; fi
 done
-pass "no training stack (torch, transformers, datasets, sklearn, accelerate, onnx, training)"
+pass "no training stack (torch, transformers, datasets, sklearn, accelerate, onnx, mlflow, training)"
 
 if exec_api python -m pip --version >/dev/null 2>&1; then fail "pip is installed"; fi
 pass "no pip"

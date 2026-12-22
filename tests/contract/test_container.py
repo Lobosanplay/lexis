@@ -5,6 +5,7 @@ by scripts/smoke-image.sh in CI.
 """
 
 import re
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -85,3 +86,31 @@ def test_compose_api_service_is_opt_in_hardened_and_healthy() -> None:
     # Inside the compose network the services are reached by name, not 127.0.0.1.
     env = api["environment"]
     assert (env["LEXIS_POSTGRES_HOST"], env["LEXIS_REDIS_HOST"]) == ("postgres", "redis")
+
+
+def test_compose_mlflow_is_opt_in_pinned_and_never_needed_by_the_api() -> None:
+    # ADR 0027: training-only, so its own profile; the API must start without it.
+    compose: dict[str, Any] = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    mlflow: dict[str, Any] = compose["services"]["mlflow"]
+
+    assert mlflow["profiles"] == ["mlops"]
+    assert all(
+        "mlflow" not in service.get("depends_on", {}) for service in compose["services"].values()
+    )
+
+    image, _, digest = mlflow["image"].partition("@")
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), "pin a digest"
+    # Client and server on the same version: the REST API isn't promised across versions.
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    client = next(d for d in pyproject["dependency-groups"]["training"] if d.startswith("mlflow"))
+    assert image.endswith(":v" + client.split("==")[1])
+
+    assert mlflow["ports"] == ["127.0.0.1:5000:5000"]
+    assert "--serve-artifacts" in mlflow["command"]
+    assert mlflow["volumes"] == ["mlflowdata:/mlflow"]
+    assert "mlflowdata" in compose["volumes"]
+    assert mlflow["environment"]["MLFLOW_SERVER_ENABLE_JOB_EXECUTION"] == "false"
+    assert mlflow["read_only"] is True
+    assert mlflow["cap_drop"] == ["ALL"]
+    assert "no-new-privileges:true" in mlflow["security_opt"]
+    assert "/health" in " ".join(mlflow["healthcheck"]["test"])

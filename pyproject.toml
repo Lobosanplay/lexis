@@ -39,11 +39,36 @@ dev = [
     # Exact pin: newer stubs are under 7 days old; Dependabot bumps after its cooldown.
     "types-pyyaml==6.0.12.20261206",
 ]
-# Heavy ML stack for training pipelines (filled in M3). Opt-in: `uv sync --group training`.
-training = []
+# Heavy ML stack for training (ADR 0025). Never in the runtime or the image. Install it with
+# one torch build: `uv sync --group training --group torch-cuda` (GPU) or `--group torch-cpu`.
+training = [
+    "accelerate>=1.16.0",
+    "datasets>=5.2.0",
+    # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
+    "onnx==1.23.2",
+    "scikit-learn>=1.10.0",
+    "transformers>=5.27.1",
+]
+# The same torch from two builds: CUDA from PyPI (local GPU), CPU-only from PyTorch's index (CI).
+# Exact pins: 2.16.0 is under 7 days old; Dependabot bumps after its cooldown.
+torch-cuda = ["torch==2.15.0"]
+torch-cpu = ["torch==2.15.0"]
 
 [tool.uv]
 default-groups = ["dev"]
+# Every torch in the lock, including the one accelerate pulls in if no torch group is chosen.
+constraint-dependencies = ["torch==2.15.0"]
+# One environment can hold only one torch build: uv locks both and refuses to install both.
+conflicts = [[{ group = "torch-cpu" }, { group = "torch-cuda" }]]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", group = "torch-cpu" }]
+
+# Only for packages pinned to it above (`explicit`): everything else still comes from PyPI.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 # --- Linting & formatting (ADR 0002) -------------------------------------------------
 [tool.ruff]
@@ -71,6 +96,7 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]      # `assert` is how pytest works
 "training/**" = ["TID251"] # training code is the one place allowed to use torch/transformers
+"tests/training/**" = ["TID251"] # ... and its tests
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"
@@ -80,10 +106,16 @@ ban-relative-imports = "parents"
 "torch".msg = "Runtime must not import torch; use ONNX Runtime (AGENTS.md §4)."
 "transformers".msg = "Runtime must not import transformers; use `tokenizers` + ONNX (AGENTS.md §4)."
 "training".msg = "Runtime must not import the training package (AGENTS.md §4)."
+"datasets".msg = "Runtime must not import datasets: training only (ADR 0025)."
+"sklearn".msg = "Runtime must not import scikit-learn: training only (ADR 0025)."
+"accelerate".msg = "Runtime must not import accelerate: training only (ADR 0025)."
+"onnx".msg = "Runtime must not import onnx (the exporter); use onnxruntime (ADR 0025)."
 
 # --- Type checking (ADR 0002) ---------------------------------------------------------
 [tool.pyright]
 include = ["src", "tests"]
+# Checked by the `training` CI job, which installs the training group (ADR 0025).
+exclude = ["tests/training", "**/__pycache__", "**/.*"]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 venvPath = "."
@@ -100,7 +132,10 @@ markers = [
     "unit: fast, isolated tests with no external services",
     "integration: tests that need real services (Postgres, Redis) from compose",
     "contract: tests that check the public API contract (OpenAPI schema, error envelope)",
+    "training: tests that need the training group (torch etc.); skipped without it",
 ]
+# `training/` is a top-level package beside `src/` (never installed, never in the image).
+pythonpath = ["."]
 # pytest-asyncio: every `async def test_*` runs on an event loop without a decorator.
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

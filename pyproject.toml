@@ -44,6 +44,8 @@ dev = [
 training = [
     "accelerate>=1.16.0",
     "datasets>=5.2.0",
+    # Imported by training code directly, so declared here, not left to arrive transitively.
+    "joblib>=1.6.0",
     # MLflow client only (no server; that's the compose `mlops` service, ADR 0027). Exact pin:
     # 3.18.2 and 3.19.0 are under 7 days old; keep it equal to the server image's version.
     "mlflow-skinny==3.18.1",
@@ -51,7 +53,10 @@ training = [
     "pyyaml>=6.0.5",
     # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
     "onnx==1.23.2",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
     "scikit-learn>=1.10.0",
+    "tokenizers>=0.23.3",
     "transformers>=5.27.1",
 ]
 # Data versioning CLI (ADR 0026): `uv sync --group data`. Only a command-line tool; no code imports it.
@@ -102,8 +107,11 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]      # `assert` is how pytest works
-"training/**" = ["TID251"] # training code is the one place allowed to use torch/transformers
-"tests/training/**" = ["TID251"] # ... and its tests
+# Training code is the one place allowed to use torch/transformers (TID251), and its tests. There,
+# `random` is seeded on purpose, not for security (S311), and `*_token=` arguments are tokenizer
+# tokens like "<pad>", not passwords (S106). ADR 0028.
+"training/**" = ["TID251", "S311", "S106"]
+"tests/training/**" = ["TID251", "S311", "S106"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "parents"

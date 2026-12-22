@@ -138,6 +138,9 @@ create releases or change repo settings unless the owner explicitly asks for tha
   `torch-cuda`/`torch-cpu`, same pinned version), never in `[project].dependencies`; a new one is also
   added to ruff's `banned-api` and `BANNED_RUNTIME_MODULES` (a test keeps the two lists equal).
   Training tests live in `tests/training/` (collected only when torch is installed).
+- **Training data** (ADR 0026): through DVC stages in `dvc.yaml`, pinned to an upstream revision with a
+  SHA-256 per file and checked by `prepare`; never committed to git, never re-published. A new dataset
+  needs a licence check, an ADR and a data card in `docs/data/`.
 - **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
   there. Redis state that must change atomically goes in one Lua script, never read-then-write from
   Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
@@ -180,6 +183,7 @@ The owner wants to understand every line. For every change, the agent must:
 | `docs/features/slug.md` | Every user-visible feature or endpoint: behaviour, contract, limits, errors, how to test | `docs/features/0000-template.md` |
 | `docs/adr/NNNN-slug.md` | Every architectural decision or rejected alternative worth remembering | `docs/adr/0000-template.md` |
 | `docs/concepts/slug.md` | Every technique or concept introduced for the first time, explained for a learner | `docs/concepts/0000-template.md` |
+| `docs/data/<dataset>.md` | Every dataset used for training: source, pinned revision, licence, sizes, known limits (the data card) | `docs/data/sentiment.md` |
 | `docs/models/<task>.md` | Every trained model: data, metrics, limits, bias notes (the model card) | written in M3 |
 | `docs/devlog/YYYY-MM-DD.md` | Each working session: what was done, learned, blocked, next | `docs/devlog/0000-template.md` |
 | `docs/runbooks/slug.md` | Operational procedures: deploy, rotate keys, restore DB, roll back a model | `docs/runbooks/0000-template.md` |
@@ -217,6 +221,8 @@ uv sync                                  # install runtime + dev deps (available
 uv sync --group training --group torch-cuda   # training stack, GPU torch (or --group torch-cpu); ADR 0025
 uv run python -m training.env --require-gpu   # versions + device; fails without CUDA
 uv run pytest -m training && uv run pyright -p training   # training tests and types (needs the group)
+uv sync --group training --group torch-cuda --group data   # + DVC (ADR 0026)
+uv run dvc pull || uv run dvc repro      # get the training data (runbook: fetch-and-rebuild-the-data)
 uv run pytest --cov                      # tests + coverage gate (available now; run before every PR)
 uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run pytest -m "not integration"      # no containers needed (what pre-push runs)

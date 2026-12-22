@@ -1,0 +1,36 @@
+schema: '2.0'
+stages:
+  download_sentiment:
+    cmd: python -m training.data.sentiment download --out data/raw/sentiment
+    deps:
+    - path: training/data/sentiment.py
+      hash: md5
+      md5: e9f1d264ce8bf14e7e6a5655afefedec
+      size: 7684
+      isexec: true
+    outs:
+    - path: data/raw/sentiment
+      hash: md5
+      md5: 97c5b4f6d7fd18d1bb286e24fb02a202.dir
+      size: 761491
+      nfiles: 6
+  prepare_sentiment:
+    cmd: python -m training.data.sentiment prepare --raw data/raw/sentiment 
+      --out data/prepared/sentiment
+    deps:
+    - path: data/raw/sentiment
+      hash: md5
+      md5: 97c5b4f6d7fd18d1bb286e24fb02a202.dir
+      size: 761491
+      nfiles: 6
+    - path: training/data/sentiment.py
+      hash: md5
+      md5: e9f1d264ce8bf14e7e6a5655afefedec
+      size: 7684
+      isexec: true
+    outs:
+    - path: data/prepared/sentiment
+      hash: md5
+      md5: 86bd12ef29859b7b9019daffad41c6de.dir
+      size: 813595
+      nfiles: 4

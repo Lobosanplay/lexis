@@ -41,7 +41,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 ## M3: Training pipeline (first model: sentiment)
 
 - [x] `training/` dependency group (torch, transformers, datasets, sklearn) isolated from runtime (ADR 0025)
-- [ ] DVC init + remote; EN and ES sentiment datasets pinned with licences recorded
+- [x] DVC init + remote; EN and ES sentiment datasets pinned with licences recorded (ADR 0026)
 - [ ] MLflow local tracking server in compose; run naming convention
 - [ ] Baseline (TF-IDF + logistic regression) vs multilingual transformer (small, e.g. mDeBERTa/XLM-R)
 - [ ] Reproducible `train → evaluate → export` command (seeded, config file per run)

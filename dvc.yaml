@@ -1,0 +1,16 @@
+# Data pipeline (ADR 0026). Run with `uv run dvc repro`; runbook: docs/runbooks/fetch-and-rebuild-the-data.md
+stages:
+  download_sentiment:
+    # Pinned commit + sha256 per file (training/data/sentiment.py). Reruns only if that file changes.
+    cmd: python -m training.data.sentiment download --out data/raw/sentiment
+    deps:
+      - training/data/sentiment.py
+    outs:
+      - data/raw/sentiment
+  prepare_sentiment:
+    cmd: python -m training.data.sentiment prepare --raw data/raw/sentiment --out data/prepared/sentiment
+    deps:
+      - data/raw/sentiment
+      - training/data/sentiment.py
+    outs:
+      - data/prepared/sentiment

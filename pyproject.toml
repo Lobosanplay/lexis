@@ -49,6 +49,8 @@ training = [
     "scikit-learn>=1.10.0",
     "transformers>=5.27.1",
 ]
+# Data versioning CLI (ADR 0026): `uv sync --group data`. Only a command-line tool; no code imports it.
+data = ["dvc>=3.67.1"]
 # The same torch from two builds: CUDA from PyPI (local GPU), CPU-only from PyTorch's index (CI).
 # Exact pins: 2.16.0 is under 7 days old; Dependabot bumps after its cooldown.
 torch-cuda = ["torch==2.15.0"]

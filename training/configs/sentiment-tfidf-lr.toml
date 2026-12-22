@@ -1,0 +1,18 @@
+# Baseline for the sentiment task (issue #56/#57, ADR 0028).
+# uv run python -m training.run --config training/configs/sentiment-tfidf-lr.toml
+task = "sentiment"
+seed = 13
+device = "cpu"  # scikit-learn doesn't use the GPU
+
+[data]
+path = "data/prepared/sentiment"
+
+[model]
+kind = "tfidf-lr"
+analyzer = "word"
+ngram_min = 1
+ngram_max = 2
+min_df = 1
+sublinear_tf = true
+alpha = 1.0
+max_iter = 1000

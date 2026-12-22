@@ -43,3 +43,10 @@ def test_gitignore_keeps_data_out() -> None:
     ignored = _git("check-ignore", "data/raw/english/train.jsonl", "data/prepared/train.jsonl")
 
     assert ignored.splitlines() == ["data/raw/english/train.jsonl", "data/prepared/train.jsonl"]
+
+
+def test_gitignore_keeps_exported_models_out() -> None:
+    # `python -m training.run` writes artifacts/models/... (ADR 0028); they belong in MLflow.
+    ignored = _git("check-ignore", "artifacts/models/sentiment/run/model/model.joblib")
+
+    assert ignored.splitlines() == ["artifacts/models/sentiment/run/model/model.joblib"]

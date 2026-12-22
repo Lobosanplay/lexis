@@ -27,6 +27,8 @@ build/
 /models/**/*.safetensors
 mlruns/
 mlartifacts/
+# Exported models from `python -m training.run` (also uploaded to MLflow; ADR 0028)
+/artifacts/
 
 # Node / web
 node_modules/

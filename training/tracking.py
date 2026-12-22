@@ -33,8 +33,9 @@ from mlflow.entities import Run
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TRACKING_URI = "http://127.0.0.1:5000"
 
-_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-_SLUG_MAX = 40
+SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"  # also used by training.config
+SLUG_MAX = 40
+_SLUG = re.compile(SLUG_PATTERN)
 
 
 class TrackingError(Exception):
@@ -48,10 +49,10 @@ class GitState:
 
 
 def _slug(kind: str, value: str) -> str:
-    if len(value) > _SLUG_MAX or not _SLUG.fullmatch(value):
+    if len(value) > SLUG_MAX or not _SLUG.fullmatch(value):
         raise TrackingError(
             f"{kind} {value!r} must be a lowercase slug (a-z, 0-9, single hyphens, "
-            f"at most {_SLUG_MAX} characters)"
+            f"at most {SLUG_MAX} characters)"
         )
     return value
 

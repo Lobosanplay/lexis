@@ -45,6 +45,7 @@ Each folder has a `0000-template.md` to copy.
 - [0025: Training environment: its own dependency groups, two torch builds, an enforced boundary](adr/0025-training-environment.md)
 - [0026: Sentiment data: Cardiff's multilingual tweets, pinned, versioned by DVC with a local remote](adr/0026-sentiment-dataset.md)
 - [0027: Experiment tracking: MLflow in compose (SQLite + served artifacts), one run naming convention](adr/0027-experiment-tracking.md)
+- [0028: Training command: TOML config per run, seeded and deterministic, validation by default, versioned exports](adr/0028-training-command.md)
 
 ### Bugs
 - [0001: `podman compose up --wait` prints `-1`; missing variables show a traceback](bugs/0001-podman-compose-wait-prints-minus-one.md)
@@ -64,6 +65,7 @@ Each folder has a `0000-template.md` to copy.
 - [API key management (admin endpoints)](features/key-management.md)
 - [Per-key rate limiting](features/rate-limiting.md)
 - [Monthly quotas and usage recording](features/quotas-and-usage.md)
+- [The training command (train, evaluate, export)](features/training-command.md)
 
 ### Concepts
 - [uv, lockfiles, dependency groups and the src layout](concepts/uv-and-lockfiles.md)
@@ -96,6 +98,7 @@ Each folder has a `0000-template.md` to copy.
 - [PyTorch builds (CPU vs CUDA) and dependency isolation](concepts/pytorch-builds-and-dependency-isolation.md)
 - [Data versioning with DVC](concepts/data-versioning-with-dvc.md)
 - [Experiment tracking](concepts/experiment-tracking.md)
+- [Reproducibility in machine learning](concepts/reproducibility-in-machine-learning.md)
 
 ### Data
 - [Sentiment (EN + ES)](data/sentiment.md)
@@ -120,5 +123,5 @@ _None yet._
 - [2026-12-18: project kickoff](devlog/2026-12-18.md)
 - [2026-12-19: issue #1, uv project init](devlog/2026-12-19.md) (also issue #2, ruff + pyright, issue #3, pytest + coverage, issue #4, pre-commit, issue #5, CI)
 - [2026-12-20: issue #6, compose with Postgres + Redis](devlog/2026-12-20.md) (also issue #7, settings policy, issue #8, branch protection, issue #9, knowledge-base review, issue #21, app factory, issue #22, probes, issue #23, errors, issue #24, logging, issue #25, input limits, issue #26, OpenAPI contract, and issue #27, container image)
-- [2026-12-22: issue #54, sentiment data with DVC](devlog/2026-12-22.md) (also issue #55, MLflow)
+- [2026-12-22: issue #54, sentiment data with DVC](devlog/2026-12-22.md) (also issues #55 MLflow, #56 training command)
 - [2026-12-21: move to an NTFS drive, M2 issues, issue #36, Dependabot and ghcr.io](devlog/2026-12-21.md) (also issues #37 database layer, #38 migrations, #39 API key format, #40 authentication, #41 admin endpoints, #42 rate limiting, #43 quotas, M3 issues, #53 training environment)

@@ -145,6 +145,11 @@ create releases or change repo settings unless the owner explicitly asks for tha
   (it names the run `<task>-<model>-<UTC time>-<commit>[-dirty]` and logs git, data version and config);
   never `mlflow.start_run` directly. Results that are kept (model cards) come from runs without `-dirty`.
   The MLflow image tag and the `mlflow-skinny` pin move together.
+- **Training runs** (ADR 0028): only through `python -m training.run` with a config file in
+  `training/configs/<task>-<model>.toml` (validated, unknown keys rejected, seed required, Hub models
+  pinned to a commit). Score `validation` while developing; `--split test` only for the final number.
+  Every trainer seeds itself and must reproduce in a test (exactly for the baseline, 1e-5 for
+  transformers). Exports in `artifacts/` are never committed or overwritten.
 - **Rate limiting** (ADR 0023): `/v1` is limited per key by the router-level `enforce_rate_limit`; keep it
   there. Redis state that must change atomically goes in one Lua script, never read-then-write from
   Python. Redis clients for request paths come from `connect_redis` (short timeouts, no retries).
@@ -228,6 +233,7 @@ uv run pytest -m training && uv run pyright -p training   # training tests and t
 uv sync --group training --group torch-cuda --group data   # + DVC (ADR 0026)
 uv run dvc pull || uv run dvc repro      # get the training data (runbook: fetch-and-rebuild-the-data)
 podman compose --profile mlops up -d --wait   # + MLflow on http://127.0.0.1:5000 (runbook: track-experiments-with-mlflow)
+uv run python -m training.run --config training/configs/sentiment-tfidf-lr.toml   # train, evaluate, export (ADR 0028)
 uv run pytest --cov                      # tests + coverage gate (available now; run before every PR)
 uv run pytest -m unit                    # one layer: unit | integration | contract
 uv run pytest -m "not integration"      # no containers needed (what pre-push runs)

@@ -37,7 +37,7 @@ dev = [
     # Exact pin: the newest stubs were released today; Dependabot bumps after its 7-day cooldown.
     "types-jsonschema==4.26.0.20261006",
     # Exact pin: newer stubs are under 7 days old; Dependabot bumps after its cooldown.
-    "types-pyyaml==6.0.12.20261206",
+    "types-pyyaml==6.0.12.20261217",
 ]
 # Heavy ML stack for training (ADR 0025). Never in the runtime or the image. Install it with
 # one torch build: `uv sync --group training --group torch-cuda` (GPU) or `--group torch-cpu`.
@@ -48,11 +48,11 @@ training = [
     "joblib>=1.6.0",
     # MLflow client only (no server; that's the compose `mlops` service, ADR 0027). Exact pin:
     # 3.18.2 and 3.19.0 are under 7 days old; keep it equal to the server image's version.
-    "mlflow-skinny==3.18.1",
+    "mlflow-skinny==3.18.2",
     # training/tracking.py reads dvc.lock. Also in dev (tests), but training code mustn't rely on it.
     "pyyaml>=6.0.5",
     # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
-    "onnx==1.23.2",
+    "onnx==1.24.0",
     "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "scikit-learn>=1.10.0",
@@ -63,13 +63,13 @@ training = [
 data = ["dvc>=3.67.1"]
 # The same torch from two builds: CUDA from PyPI (local GPU), CPU-only from PyTorch's index (CI).
 # Exact pins: 2.16.0 is under 7 days old; Dependabot bumps after its cooldown.
-torch-cuda = ["torch==2.15.0"]
-torch-cpu = ["torch==2.15.0"]
+torch-cuda = ["torch==2.16.0"]
+torch-cpu = ["torch==2.16.0"]
 
 [tool.uv]
 default-groups = ["dev"]
 # Every torch in the lock, including the one accelerate pulls in if no torch group is chosen.
-constraint-dependencies = ["torch==2.15.0"]
+constraint-dependencies = ["torch==2.16.0"]
 # One environment can hold only one torch build: uv locks both and refuses to install both.
 conflicts = [[{ group = "torch-cpu" }, { group = "torch-cuda" }]]
 
@@ -172,7 +172,7 @@ skip_covered = false
 exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
 
 [build-system]
-requires = ["uv_build>=0.13.15,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 # Alembic CLI for *writing* migrations locally (`uv run alembic revision --autogenerate -m "..."`).

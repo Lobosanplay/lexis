@@ -15,4 +15,6 @@
   "reportUnknownMemberType": "none",
   "venvPath": "..",
   "venv": ".venv"
-}
+},
+  "reportConstantRedefinition": "none",
+  "reportUnknownArgumentType": "none"

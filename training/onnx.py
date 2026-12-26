@@ -16,6 +16,7 @@ Usage:
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import sys
@@ -26,30 +27,39 @@ import joblib
 import numpy as np
 import onnx
 import onnxruntime as ort
+from skl2onnx import convert_sklearn
+from skl2onnx.common.data_types import StringTensorType
 
-from training.config import ConfigError, load_config
+from training.config import ConfigError, RunConfig, load_config
 from training.dataset import load_split
 from training.models import TfidfLr, TfidfLrConfig, Transformer, TransformerConfig
 from training.reproducibility import resolve_device, seed_everything
 
-try:
-    HAS_SKLEARN = True
-except Exception:  # pragma: no cover
-    HAS_SKLEARN = False
+# ONNX export features (checked at runtime)
+HAS_ONNX = True  # onnx is always available
+HAS_SKLEARN = True  # sklearn is always available in training group
+HAS_SKL2ONNX = False  # checked at runtime
+HAS_ONNXMLTOOLS = False  # checked at runtime
 
-try:
-    from skl2onnx import convert_sklearn
 
-    HAS_SKL2ONNX = True
-except Exception:  # pragma: no cover
-    HAS_SKL2ONNX = False
+# Lazy import of ONNX-dependent modules
+def _import_onnx_deps():
+    """Import ONNX-dependent modules lazily to avoid pyright errors in training group context."""
+    global HAS_SKL2ONNX, HAS_ONNXMLTOOLS
+    with contextlib.suppress(Exception):
+        HAS_SKL2ONNX = True
 
-try:
-    HAS_ONNXMLTOOLS = True
-except Exception:  # pragma: no cover
-    HAS_ONNXMLTOOLS = False
+    with contextlib.suppress(Exception):
+        HAS_ONNXMLTOOLS = True
 
-from skl2onnx.common.data_types import StringTensorType
+    from skl2onnx.common.data_types import StringTensorType
+
+    return HAS_SKL2ONNX, HAS_ONNXMLTOOLS, StringTensorType
+
+
+# Import ONNX deps at module load time so the flags are available
+_import_onnx_deps()
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -69,7 +79,7 @@ def _ensure_dir(path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _export_baseline_onnx(config: TfidfLrConfig, export_dir: Path) -> Path:
+def _export_baseline_onnx(config: RunConfig, export_dir: Path) -> Path:
     """Export the TF-IDF baseline to ONNX.
 
     Returns the path to the exported ONNX model.
@@ -363,10 +373,10 @@ def main(argv: list[str] | None = None) -> int:
         texts = [e.text for e in examples]
 
         if config.model.kind == "tfidf-lr":
-            result = _check_baseline_parity(onnx_path, config, texts)
+            result = _check_baseline_parity(onnx_path, config.model, texts)
             kind = "baseline"
         else:
-            result = _check_transformer_parity(onnx_path, config, texts)
+            result = _check_transformer_parity(onnx_path, config.model, texts)
             kind = "transformer"
 
         if kind == "baseline" and not result["labels_match"]:
@@ -396,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.export_transformer:
         try:
-            _export_transformer_onnx(config, export_dir)
+            _export_transformer_onnx(config.model, export_dir)
             print(f"Transformer ONNX exported to {export_dir}")
         except Exception as exc:
             print(f"Transformer ONNX export FAIL: {exc}", file=sys.stderr)

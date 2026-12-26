@@ -1,9 +1,12 @@
 """ONNX export parity tests (issue #58)."""
 
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from training import REPO_ROOT
 
 
 def _write_baseline_config(tmp_path: Path) -> Path:
@@ -67,9 +70,11 @@ def sample_texts() -> list[str]:
 
 def _run_export(args: list[str]) -> int:
     """Run main as subprocess and return exit code."""
-    result = subprocess.run(  # S603/S607: running training.onnx parity check
-        ["uv", "run", "--no-sync", "python", "-m", "training.onnx", *args],  # noqa: S607
-        cwd="/run/media/lobosanplay/CAFEC3EEFEC3D13D/projects/lexis",
+    uv = shutil.which("uv")
+    assert uv is not None
+    result = subprocess.run(  # noqa: S603 - fixed argv: uv + training.onnx arguments
+        [uv, "run", "--no-sync", "python", "-m", "training.onnx", *args],
+        cwd=REPO_ROOT,
         capture_output=True,
         text=True,
     )
@@ -142,7 +147,7 @@ def test_transformer_onnx_export_creates_files(
 def test_transformer_onnx_parity_check_runs_without_error(
     tmp_path: Path, transformer_config: Path, tiny_pretrained: Path, sample_texts: list[str]
 ) -> None:
-    """Run the transformer parity check; it should not crash (full tokenization is a follow-up step)."""
+    """Run the transformer parity check; it should not crash (tokenization is a follow-up)."""
     export_dir = tmp_path / "onnx_export"
     export_dir.mkdir()
 

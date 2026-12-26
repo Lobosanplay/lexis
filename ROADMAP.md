@@ -45,7 +45,7 @@ Every item's Definition of Done includes its documentation (`AGENTS.md` §8–9)
 - [x] MLflow local tracking server in compose; run naming convention (ADR 0027)
 - [x] Baseline (TF-IDF + logistic regression) vs multilingual transformer (small, e.g. mDeBERTa/XLM-R) (ADR 0029)
 - [x] Reproducible `train → evaluate → export` command (seeded, config file per run) (ADR 0028)
-- [ ] ONNX export + parity test (ONNX vs PyTorch outputs within tolerance)
+- [x] ONNX export + parity test (ONNX vs PyTorch outputs within tolerance)
 - [ ] Optional dynamic quantization (int8); latency/size/accuracy trade-off recorded
 - [ ] Model card template + sentiment model card (`docs/models/sentiment.md`)
 

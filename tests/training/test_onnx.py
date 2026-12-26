@@ -1,12 +1,10 @@
 """ONNX export parity tests (issue #58)."""
 
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
-from training import REPO_ROOT
+from training import onnx_export
 
 
 def _write_baseline_config(tmp_path: Path, data: Path) -> Path:
@@ -71,28 +69,24 @@ def sample_texts() -> list[str]:
     return ["good day", "bad experience", "neutral report"]
 
 
-def _run_export(args: list[str]) -> int:
-    """Run main as subprocess and return exit code."""
-    uv = shutil.which("uv")
-    assert uv is not None
-    result = subprocess.run(  # noqa: S603 - fixed argv: uv + training.onnx_export arguments
-        [uv, "run", "--no-sync", "python", "-m", "training.onnx_export", *args],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-    )
-    return result.returncode
+def _run_export(args: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    """Run main in-process (so coverage sees onnx_export) and fail with its stderr."""
+    result = onnx_export.main(args)
+    if result != 0:
+        pytest.fail(f"training.onnx_export {' '.join(args)} failed:\n{capsys.readouterr().err}")
 
 
-def test_baseline_onnx_export_creates_files(tmp_path: Path, baseline_config: Path) -> None:
+def test_baseline_onnx_export_creates_files(
+    tmp_path: Path, baseline_config: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """Export baseline ONNX and verify files exist."""
     export_dir = tmp_path / "onnx_export"
     export_dir.mkdir()
 
-    result = _run_export(
-        ["--export-baseline", "--config", str(baseline_config), "--export-dir", str(export_dir)]
+    _run_export(
+        ["--export-baseline", "--config", str(baseline_config), "--export-dir", str(export_dir)],
+        capsys,
     )
-    assert result == 0, "Baseline ONNX export failed"
 
     expected_files = {"model.onnx", "inputs.json", "outputs.json"}
     actual_files = {p.name for p in export_dir.iterdir() if p.is_file()}
@@ -100,45 +94,44 @@ def test_baseline_onnx_export_creates_files(tmp_path: Path, baseline_config: Pat
 
 
 def test_baseline_onnx_parity_on_sample_texts(
-    tmp_path: Path, baseline_config: Path, sample_texts: list[str]
+    tmp_path: Path,
+    baseline_config: Path,
+    sample_texts: list[str],
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Export baseline ONNX and check parity on sample texts."""
     export_dir = tmp_path / "onnx_export"
     export_dir.mkdir()
 
-    assert (
-        _run_export(
-            ["--export-baseline", "--config", str(baseline_config), "--export-dir", str(export_dir)]
-        )
-        == 0
+    _run_export(
+        ["--export-baseline", "--config", str(baseline_config), "--export-dir", str(export_dir)],
+        capsys,
     )
+    assert (export_dir / "model.onnx").exists()
 
-    onnx_path = export_dir / "model.onnx"
-    assert onnx_path.exists()
-
-    result = _run_export(
-        ["--check", "--config", str(baseline_config), "--export-dir", str(export_dir)]
+    _run_export(
+        ["--check", "--config", str(baseline_config), "--export-dir", str(export_dir)],
+        capsys,
     )
-    assert result == 0, f"Baseline parity check failed with exit code {result}"
 
 
 def test_transformer_onnx_export_creates_files(
-    tmp_path: Path, transformer_config: Path, tiny_pretrained: Path
+    tmp_path: Path, transformer_config: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Export transformer ONNX and verify files exist."""
     export_dir = tmp_path / "onnx_export"
     export_dir.mkdir()
 
-    result = _run_export(
+    _run_export(
         [
             "--export-transformer",
             "--config",
             str(transformer_config),
             "--export-dir",
             str(export_dir),
-        ]
+        ],
+        capsys,
     )
-    assert result == 0, "Transformer ONNX export failed"
 
     expected_files = {"model.onnx", "inputs.json", "outputs.json"}
     actual_files = {p.name for p in export_dir.iterdir() if p.is_file()}
@@ -146,28 +139,49 @@ def test_transformer_onnx_export_creates_files(
 
 
 def test_transformer_onnx_parity_check_runs_without_error(
-    tmp_path: Path, transformer_config: Path, tiny_pretrained: Path, sample_texts: list[str]
+    tmp_path: Path,
+    transformer_config: Path,
+    sample_texts: list[str],
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Run the transformer parity check after exporting; logits must match within tolerance."""
     export_dir = tmp_path / "onnx_export"
     export_dir.mkdir()
 
-    assert (
-        _run_export(
-            [
-                "--export-transformer",
-                "--config",
-                str(transformer_config),
-                "--export-dir",
-                str(export_dir),
-            ]
-        )
-        == 0
+    _run_export(
+        [
+            "--export-transformer",
+            "--config",
+            str(transformer_config),
+            "--export-dir",
+            str(export_dir),
+        ],
+        capsys,
+    )
+    assert (export_dir / "model.onnx").exists()
+
+    _run_export(
+        ["--check", "--config", str(transformer_config), "--export-dir", str(export_dir)],
+        capsys,
     )
 
-    onnx_path = export_dir / "model.onnx"
-    assert onnx_path.exists()
-    result = _run_export(
-        ["--check", "--config", str(transformer_config), "--export-dir", str(export_dir)]
+
+def test_check_without_an_export_returns_error(
+    tmp_path: Path, baseline_config: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    export_dir = tmp_path / "missing"
+    result = onnx_export.main(
+        ["--check", "--config", str(baseline_config), "--export-dir", str(export_dir)]
     )
-    assert result == 0, f"Transformer parity check failed with exit code {result}"
+    assert result == 1
+    assert "No ONNX model found" in capsys.readouterr().err
+
+
+def test_a_bad_config_returns_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bad = tmp_path / "bad.toml"
+    bad.write_text("not valid toml", encoding="utf-8")
+    result = onnx_export.main(
+        ["--check", "--config", str(bad), "--export-dir", str(tmp_path / "out")]
+    )
+    assert result == 1
+    assert "config error" in capsys.readouterr().err

@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import warnings
 from pathlib import Path
 from typing import Any, cast
 
@@ -26,9 +27,7 @@ import joblib
 import numpy as np
 import onnx
 import onnxruntime as ort
-import skl2onnx
 import torch
-from skl2onnx.common.data_types import StringTensorType
 from transformers import PreTrainedModel
 
 from training.config import ConfigError, RunConfig, TfidfLrConfig, TransformerConfig, load_config
@@ -90,7 +89,18 @@ def _export_baseline_onnx(config: RunConfig, export_dir: Path) -> Path:
     examples = load_split(Path(config.data.path), "train")
     model = TfidfLr.train(model_config, examples, seed=config.seed)
 
-    # Export via sklearn-onnx (skl2onnx ships no type stubs: cast to the ONNX type)
+    # Export via sklearn-onnx (skl2onnx ships no type stubs: cast to the ONNX type).
+    # Importing skl2onnx pulls in sklearn.experimental.enable_iterative_imputer, which warns on
+    # scikit-learn 1.10; suppress only that known message.
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message="Since version 1.10, it is not needed to import enable_iterative_imputer",
+            category=UserWarning,
+        )
+        import skl2onnx
+        from skl2onnx.common.data_types import StringTensorType
+
     convert = cast("Any", skl2onnx.convert_sklearn)
     onnx_model = cast(
         "onnx.ModelProto",
@@ -170,20 +180,30 @@ def _export_transformer_onnx(config: RunConfig, export_dir: Path) -> Path:
     wrapper = _LogitsOnly(model.model)
     wrapper.eval()
     onnx_path = export_dir / "model.onnx"
-    torch.onnx.export(
-        wrapper,
-        (input_ids, attention_mask),
-        str(onnx_path),
-        input_names=["input_ids", "attention_mask"],
-        output_names=["logits"],
-        dynamic_axes={
-            "input_ids": {0: "batch", 1: "sequence"},
-            "attention_mask": {0: "batch", 1: "sequence"},
-            "logits": {0: "batch"},
-        },
-        opset_version=17,
-        dynamo=False,
-    )
+    # PyTorch's legacy TorchScript ONNX exporter (the dynamo exporter needs onnxscript) warns
+    # about the deprecation and about transformers' attention tracing on every export.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=DeprecationWarning)
+        warnings.filterwarnings(
+            "ignore", message="Converting a tensor to a Python boolean", category=Warning
+        )
+        warnings.filterwarnings(
+            "ignore", message="Exporting aten::index operator", category=UserWarning
+        )
+        torch.onnx.export(
+            wrapper,
+            (input_ids, attention_mask),
+            str(onnx_path),
+            input_names=["input_ids", "attention_mask"],
+            output_names=["logits"],
+            dynamic_axes={
+                "input_ids": {0: "batch", 1: "sequence"},
+                "attention_mask": {0: "batch", 1: "sequence"},
+                "logits": {0: "batch"},
+            },
+            opset_version=17,
+            dynamo=False,
+        )
 
     # Save sample inputs for the parity test
     inputs_path = export_dir / "inputs.json"

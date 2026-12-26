@@ -67,9 +67,8 @@ def sample_texts() -> list[str]:
 
 def _run_export(args: list[str]) -> int:
     """Run main as subprocess and return exit code."""
-    result = subprocess.run(# S603/S607: running training.onnx parity check
-
-        ["uv", "run", "--no-sync", "python", "-m", "training.onnx", *args],  # noqa: S603,S607
+    result = subprocess.run(  # S603/S607: running training.onnx parity check
+        ["uv", "run", "--no-sync", "python", "-m", "training.onnx", *args],  # noqa: S607
         cwd="/run/media/lobosanplay/CAFEC3EEFEC3D13D/projects/lexis",
         capture_output=True,
         text=True,

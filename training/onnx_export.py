@@ -2,63 +2,41 @@
 
 Exports:
   - TF-IDF + LR baseline  ->  ONNX with sklearn-onnx
-  - mDeBERTa-v3-base      ->  ONNX with onnxmltools
+  - mDeBERTa-v3-base      ->  ONNX with torch.onnx.export
 
 Parity check:
-  - Baseline: predicted labels must match exactly
+  - Baseline: predicted labels must match the joblib predictions exactly
   - Transformer: logits must match within 1e-5 (absolute) on CPU
 
 Usage:
-  python -m training.onnx --check                # check existing exports
-  python -m training.onnx --export-baseline     # re-export baseline
-  python -m training.onnx --export-transformer  # re-export transformer
+  python -m training.onnx_export --check                # check existing exports
+  python -m training.onnx_export --export-baseline     # re-export baseline
+  python -m training.onnx_export --export-transformer  # re-export transformer
 """
 
 from __future__ import annotations
 
-import contextlib
-import hashlib
+import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import joblib
 import numpy as np
 import onnx
 import onnxruntime as ort
-from skl2onnx import convert_sklearn
+import skl2onnx
+import torch
 from skl2onnx.common.data_types import StringTensorType
+from transformers import PreTrainedModel
 
-from training.config import ConfigError, RunConfig, load_config
+from training.config import ConfigError, RunConfig, TfidfLrConfig, TransformerConfig, load_config
 from training.dataset import load_split
-from training.models import TfidfLr, TfidfLrConfig, Transformer, TransformerConfig
+from training.models import TfidfLr, Transformer
 from training.reproducibility import resolve_device, seed_everything
 
-# ONNX export features (checked at runtime)
-HAS_ONNX = True  # onnx is always available
-HAS_SKLEARN = True  # sklearn is always available in training group
-HAS_SKL2ONNX = False  # checked at runtime
-HAS_ONNXMLTOOLS = False  # checked at runtime
-
-
-# Lazy import of ONNX-dependent modules
-def _import_onnx_deps():
-    """Import ONNX-dependent modules lazily to avoid pyright errors in training group context."""
-    global HAS_SKL2ONNX, HAS_ONNXMLTOOLS
-    with contextlib.suppress(Exception):
-        HAS_SKL2ONNX = True
-
-    with contextlib.suppress(Exception):
-        HAS_ONNXMLTOOLS = True
-
-    from skl2onnx.common.data_types import StringTensorType
-
-    return HAS_SKL2ONNX, HAS_ONNXMLTOOLS, StringTensorType
-
-
-# Import ONNX deps at module load time so the flags are available
-_import_onnx_deps()
+TOLERANCE = 1e-5
 
 
 # ---------------------------------------------------------------------------
@@ -66,8 +44,30 @@ _import_onnx_deps()
 # ---------------------------------------------------------------------------
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+class _LogitsOnly(torch.nn.Module):
+    """ONNX needs a plain tensor output, not a transformers ModelOutput wrapper."""
+
+    def __init__(self, model: PreTrainedModel) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        output = self.model(input_ids=input_ids, attention_mask=attention_mask)
+        return cast("torch.Tensor", output.logits)
+
+
+def _baseline_config(config: RunConfig) -> TfidfLrConfig:
+    model = config.model
+    if not isinstance(model, TfidfLrConfig):
+        raise ValueError(f"expected a 'tfidf-lr' model config, got {model.kind!r}")
+    return model
+
+
+def _transformer_config(config: RunConfig) -> TransformerConfig:
+    model = config.model
+    if not isinstance(model, TransformerConfig):
+        raise ValueError(f"expected a 'transformer' model config, got {model.kind!r}")
+    return model
 
 
 def _ensure_dir(path: Path) -> None:
@@ -84,22 +84,25 @@ def _export_baseline_onnx(config: RunConfig, export_dir: Path) -> Path:
 
     Returns the path to the exported ONNX model.
     """
-    if not HAS_SKLEARN or not HAS_SKL2ONNX:
-        raise RuntimeError("sklearn-onnx not available; install it in the training group")
+    model_config = _baseline_config(config)
 
     # Train (or load) the model
     examples = load_split(Path(config.data.path), "train")
-    model = TfidfLr.train(config.model, examples, seed=config.seed)
+    model = TfidfLr.train(model_config, examples, seed=config.seed)
 
-    # Export via sklearn-onnx
-    onnx_model = convert_sklearn(
-        model.pipeline,
-        initial_types=[("text", StringTensorType([None, 1]))],
-        target_opset=13,
+    # Export via sklearn-onnx (skl2onnx ships no type stubs: cast to the ONNX type)
+    convert = cast("Any", skl2onnx.convert_sklearn)
+    onnx_model = cast(
+        "onnx.ModelProto",
+        convert(
+            model.pipeline,
+            initial_types=[("text", StringTensorType([None, 1]))],
+            target_opset=13,
+        ),
     )
 
     onnx_path = export_dir / "model.onnx"
-    onnx.save(onnx_model, onnx_path)
+    onnx.save_model(onnx_model, str(onnx_path))
 
     # Also save the joblib model for parity checks
     joblib_path = Path(config.data.path) / "model.joblib"
@@ -140,60 +143,61 @@ def _export_baseline_onnx(config: RunConfig, export_dir: Path) -> Path:
 # ---------------------------------------------------------------------------
 
 
-def _export_transformer_onnx(config: TransformerConfig, export_dir: Path) -> Path:
-    """Export the transformer model to ONNX using onnxmltools.
+def _export_transformer_onnx(config: RunConfig, export_dir: Path) -> Path:
+    """Export the transformer model to ONNX with torch.onnx.export.
 
     Returns the path to the exported ONNX model.
     """
-    if not HAS_ONNXMLTOOLS:
-        raise RuntimeError("onnxmltools not available; install it in the training group")
-
-    # Ensure the pretrained model folder exists (download or use local)
-    # For CI we use the local tiny model; for real data use the HF model.
-    Path(config.pretrained) if Path(config.pretrained).is_dir() else None
+    model_config = _transformer_config(config)
 
     # Train the model first (so we have weights)
     examples = load_split(Path(config.data.path), "train")
     model = Transformer.train(
-        config, examples, seed=config.seed, device=resolve_device(config.device)
+        model_config, examples, seed=config.seed, device=resolve_device(config.device)
     )
 
-    # Export via onnxmltools from transformers
-    from onnxmltools.convert import convert_transformers
-
-    onnx_model = convert_transformers(
-        model.model,
-        model.tokenizer,
-        target_opset=13,
+    sample_texts = ["good day", "bad experience", "neutral report"]
+    encoded = model.tokenizer(
+        sample_texts,
+        truncation=True,
+        max_length=model_config.max_length,
+        padding=True,
+        return_tensors="pt",
     )
+    input_ids = cast("torch.Tensor", encoded["input_ids"])
+    attention_mask = cast("torch.Tensor", encoded["attention_mask"])
 
+    wrapper = _LogitsOnly(model.model)
+    wrapper.eval()
     onnx_path = export_dir / "model.onnx"
-    onnx.save(onnx_model, onnx_path)
+    torch.onnx.export(
+        wrapper,
+        (input_ids, attention_mask),
+        str(onnx_path),
+        input_names=["input_ids", "attention_mask"],
+        output_names=["logits"],
+        dynamic_axes={
+            "input_ids": {0: "batch", 1: "sequence"},
+            "attention_mask": {0: "batch", 1: "sequence"},
+            "logits": {0: "batch"},
+        },
+        opset_version=17,
+        dynamo=False,
+    )
 
     # Save sample inputs for the parity test
     inputs_path = export_dir / "inputs.json"
-    # tokenize a few sample texts
-    sample_texts = ["good day", "bad experience", "neutral report"]
-    tokenizer = model.tokenizer
-    encoded = tokenizer(
-        sample_texts,
-        truncation=True,
-        max_length=config.max_length,
-        padding=True,
-        return_tensors="np",
-    )
     inputs_path.write_text(
         json.dumps(
             {
-                "input_ids": encoded["input_ids"].tolist(),
-                "attention_mask": encoded["attention_mask"].tolist(),
+                "input_ids": input_ids.tolist(),
+                "attention_mask": attention_mask.tolist(),
             },
             indent=2,
         )
     )
 
     outputs_path = export_dir / "outputs.json"
-    # We don't know exact output shape ahead of time; just note the task
     outputs_path.write_text(
         json.dumps(
             {
@@ -212,95 +216,65 @@ def _export_transformer_onnx(config: TransformerConfig, export_dir: Path) -> Pat
 # ---------------------------------------------------------------------------
 
 
-def _check_baseline_parity(
-    onnx_path: Path, config: TfidfLrConfig, texts: list[str]
-) -> dict[str, Any]:
-    """Check that ONNX baseline labels match PyTorch joblib labels exactly."""
-    # Load ONNX and run inference
+def _check_baseline_parity(onnx_path: Path, config: RunConfig, texts: list[str]) -> dict[str, Any]:
+    """Check that ONNX baseline labels match the joblib predictions exactly."""
     session = ort.InferenceSession(str(onnx_path))
-    input_name = session.get_inputs()[0].name
+    input_name = cast("str", session.get_inputs()[0].name)
 
-    # Joblib / PyTorch predictions
     pipeline = joblib.load(Path(config.data.path) / "model.joblib")
-    joblib_preds = pipeline.predict(texts).tolist()
+    joblib_preds = cast("list[int]", pipeline.predict(texts).tolist())
 
-    # ONNX inference - reshape to 2D (batch, 1) for StringTensorType
-    onnx_preds = []
+    # ONNX inference - reshape to (len(batch), 1) for StringTensorType
+    onnx_preds: list[int] = []
     for batch in [texts[i : i + 32] for i in range(0, len(texts), 32)]:
-        # Reshape to (len(batch), 1)
-        batch_2d = [[t.encode("utf-8") if isinstance(t, str) else t] for t in batch]
-        results = session.run(None, {input_name: batch_2d})
-        onnx_preds.extend([int(r) for r in results[0]])
+        batch_2d = [[t.encode("utf-8")] for t in batch]
+        results = cast("list[np.ndarray]", session.run(None, {input_name: batch_2d}))
+        onnx_preds.extend(cast("list[int]", results[0].tolist()))
 
-    match = onnx_preds == joblib_preds[: len(onnx_preds)]
     return {
         "onnx_count": len(onnx_preds),
         "joblib_count": len(joblib_preds),
-        "labels_match": match,
+        "labels_match": onnx_preds == joblib_preds[: len(onnx_preds)],
         "max_diff": 0.0,  # labels are ints, diff is 0 or 1
     }
 
 
 def _check_transformer_parity(
-    onnx_path: Path, config: TransformerConfig, texts: list[str]
+    onnx_path: Path, config: RunConfig, texts: list[str]
 ) -> dict[str, Any]:
-    """Check that ONNX transformer logits match PyTorch logits within 1e-5."""
-
+    """Check that ONNX transformer logits match the PyTorch logits within 1e-5."""
+    model_config = _transformer_config(config)
     session = ort.InferenceSession(str(onnx_path))
-    input_name = session.get_inputs()[0].name
 
-    # PyTorch logits
     seed_everything(config.seed)
-    from training.config import TransformerConfig as TCfg
-    from training.dataset import load_split
-    from training.models.transformer import Transformer
-
-    mcfg = TCfg(
-        kind="transformer",
-        name=config.model.name,
-        pretrained=config.pretrained,
-        revision=config.revision,
-        max_length=config.max_length,
-        epochs=config.epochs,
-        batch_size=config.batch_size,
-        learning_rate=config.learning_rate,
-        warmup_ratio=config.warmup_ratio,
-        weight_decay=config.weight_decay,
-    )
     tr = Transformer.train(
-        mcfg,
-        load_split(Path(config.data.path), "validation"),
+        model_config,
+        load_split(Path(config.data.path), "train"),
         seed=config.seed,
         device=resolve_device(config.device),
     )
+    torch_logits = tr.logits(texts).numpy()
 
-    torch_preds = tr.logits(texts).numpy()
+    encoded = tr.tokenizer(
+        list(texts),
+        truncation=True,
+        max_length=model_config.max_length,
+        padding=True,
+        return_tensors="np",
+    )
+    feeds = {
+        "input_ids": cast("np.ndarray", encoded["input_ids"]),
+        "attention_mask": cast("np.ndarray", encoded["attention_mask"]),
+    }
+    results = cast("list[np.ndarray]", session.run(None, feeds))
+    onnx_logits = np.asarray(results[0])
 
-    # ONNX inference - need to tokenize first
-    # For the parity check, we'll run the ONNX with raw text if it supports it,
-    # otherwise we note the limitation
-    session.get_inputs()
-    # Try running with just the text strings (some ONNX models accept raw text)
-    try:
-        onnx_logits = []
-        for batch in [texts[i : i + 32] for i in range(0, len(texts), 32)]:
-            results = session.run(None, {input_name: batch})
-            onnx_logits.extend(results[0])
-        onnx_logits = np.vstack(onnx_logits)
-    except Exception as e:
-        return {
-            "torch_logits_shape": torch_preds.shape,
-            "onnx_available": False,
-            "note": f"ONNX inference failed: {e}",
-        }
-
-    max_abs_diff = float(np.max(np.abs(torch_preds - onnx_logits)))
-    within_tolerance = max_abs_diff < 1e-5
+    max_abs_diff = float(np.max(np.abs(torch_logits - onnx_logits)))
     return {
-        "torch_logits_shape": torch_preds.shape,
+        "torch_logits_shape": torch_logits.shape,
         "onnx_logits_shape": onnx_logits.shape,
         "max_abs_diff": max_abs_diff,
-        "within_tolerance": within_tolerance,
+        "within_tolerance": max_abs_diff < TOLERANCE,
     }
 
 
@@ -310,10 +284,10 @@ def _check_transformer_parity(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = __import__("argparse").ArgumentParser(
-        prog="python -m training.onnx",
+    parser = argparse.ArgumentParser(
+        prog="python -m training.onnx_export",
         description=__doc__,
-        formatter_class=__import__("argparse").RawDescriptionHelpFormatter,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--check",
@@ -367,16 +341,14 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
         # Read the split texts for checking
-        from training.dataset import load_split
-
         examples = load_split(Path(config.data.path), "validation")
         texts = [e.text for e in examples]
 
         if config.model.kind == "tfidf-lr":
-            result = _check_baseline_parity(onnx_path, config.model, texts)
+            result = _check_baseline_parity(onnx_path, config, texts)
             kind = "baseline"
         else:
-            result = _check_transformer_parity(onnx_path, config.model, texts)
+            result = _check_transformer_parity(onnx_path, config, texts)
             kind = "transformer"
 
         if kind == "baseline" and not result["labels_match"]:
@@ -392,6 +364,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  onnx_logits_shape: {result['onnx_logits_shape']}", file=sys.stderr)
             print(f"  max_abs_diff: {result['max_abs_diff']}", file=sys.stderr)
             print(f"  within_tolerance: {result['within_tolerance']}", file=sys.stderr)
+            if not result["within_tolerance"]:
+                print(
+                    "Transformer parity FAIL: logits differ by more than tolerance", file=sys.stderr
+                )
+                return 1
 
         print(f"ONNX {kind} parity check PASSED")
         return 0
@@ -406,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.export_transformer:
         try:
-            _export_transformer_onnx(config.model, export_dir)
+            _export_transformer_onnx(config, export_dir)
             print(f"Transformer ONNX exported to {export_dir}")
         except Exception as exc:
             print(f"Transformer ONNX export FAIL: {exc}", file=sys.stderr)

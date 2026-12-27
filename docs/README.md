@@ -55,6 +55,7 @@ Each folder has a `0000-template.md` to copy.
 - [0005: Access logs recorded `/me` instead of `/v1/me` for routes under a prefixed router](bugs/0005-access-log-route-misses-router-prefix.md)
 - [0006: Coverage reported code after a database `await` as never executed](bugs/0006-coverage-misses-code-after-database-awaits.md)
 - [0007: The test `db_session` expired objects on commit; the app's sessions don't](bugs/0007-test-session-expires-on-commit-unlike-the-app.md)
+- [0008: Training CI failed to parse `training/pyrightconfig.json` and was missing ONNX deps](bugs/0008-training-ci-pyright-config-and-missing-onnx-deps.md)
 
 ### Features
 - [Health (liveness) and readiness probes](features/health-and-readiness.md)

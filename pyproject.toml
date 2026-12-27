@@ -53,6 +53,10 @@ training = [
     "pyyaml>=6.0.5",
     # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
     "onnx==1.23.2",
+    # ONNX export + parity checks (issue #58): sklearn-onnx converts the baseline;
+    # ONNX Runtime runs exported models to compare against the trained originals.
+    "onnxruntime>=1.32.0",
+    "skl2onnx>=1.21.0",
     "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "scikit-learn>=1.10.0",

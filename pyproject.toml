@@ -47,8 +47,8 @@ training = [
     # Imported by training code directly, so declared here, not left to arrive transitively.
     "joblib>=1.6.0",
     # MLflow client only (no server; that's the compose `mlops` service, ADR 0027). Exact pin:
-    # 3.18.2 and 3.19.0 are under 7 days old; keep it equal to the server image's version.
-    "mlflow-skinny==3.18.1",
+    # Keep the client equal to the server image's version.
+    "mlflow-skinny==3.19.0",
     # training/tracking.py reads dvc.lock. Also in dev (tests), but training code mustn't rely on it.
     "pyyaml>=6.0.5",
     # Exact pin: 1.24.0 is under 7 days old; Dependabot bumps after its cooldown.
